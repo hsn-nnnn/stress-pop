@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2a1140">
+<title>捏爆压力 · Stress Pop</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- 顶部 HUD -->
+<div id="hud">
+  <div class="group">
+    <div class="chip"><i class="dot"></i><span>STREAK</span></div>
+    <div class="value" id="combo">0</div>
+  </div>
+
+  <div class="group mid">
+    <div class="chip">
+      <svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" stroke-width="2.4">
+        <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+      </svg>
+      <span>TIME REMAINING</span>
+    </div>
+    <div class="value" id="time">0:30</div>
+  </div>
+
+  <div class="group right">
+    <div class="chip"><span>STRESS RELIEF</span></div>
+    <div class="value big" id="score">0</div>
+  </div>
+</div>
+
+<!-- 底部提示 -->
+<div id="foot">
+  <span class="hint hint-hand">张开手掌再握紧 · 捏爆</span>
+  <span class="hint hint-mouse">按住并拖动 · 捏爆压力</span>
+  <span id="camStatus" data-state="search">把手放进画面</span>
+</div>
+<!-- 摄像头小窗 -->
+<canvas id="camPreview" width="336" height="252"></canvas>
+
+<button id="sound" title="音效开关">
+  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M4 9v6h3l5 4V5L7 9H4z"/><path class="w1" d="M16 9a4 4 0 010 6"/><path class="w2" d="M19 6.5a8 8 0 010 11"/>
+  </svg>
+</button>
+
+<!-- 中途退出，回主页 -->
+<button id="quit" title="退出本局，回到主页（Esc）" aria-label="退出本局">
+  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13 4H6v16h7"/><path d="M17 12H9.5"/><path d="M12.5 8.5L9 12l3.5 3.5"/>
+  </svg>
+</button>
+
+<!-- 开始 / 结束遮罩 -->
+<div class="overlay show" id="startScreen">
+  <div class="card">
+    <div class="kicker">VIBE CODING · MINI GAME</div>
+    <h1>捏爆压力</h1>
+    <p class="sub">挑一种手感，手伸到摄像头前张开再握紧 —— 隔空捏碎烦心事。</p>
+
+    <div class="modes" id="modePick">
+      <button class="mode-card on" data-mode-pick="balloon">
+        <span class="mb mb-balloon"></span>
+        <b>气球模式</b>
+      </button>
+      <button class="mode-card" data-mode-pick="slime">
+        <span class="mb mb-slime"></span>
+        <b>起泡胶模式</b>
+      </button>
+      <button class="mode-card" data-mode-pick="crispy">
+        <span class="mb mb-crispy"></span>
+        <b>脆皮捏捏模式</b>
+      </button>
+    </div>
+
+    <button class="btn" id="startBtn">开启摄像头 · 开始</button>
+    <button class="btn-ghost" id="mouseBtn">只用鼠标玩</button>
+    <div class="meta" id="camHint">画面只在本机处理，不会上传</div>
+    <div class="meta">游戏中按 Esc 或点右下角按钮可退回这里</div>
+    <div class="meta">最佳成绩 <b id="bestStart">0</b></div>
+  </div>
+</div>
+
+<div class="overlay" id="endScreen">
+  <div class="card">
+    <div class="kicker">TIME'S UP</div>
+    <h1>压力清空</h1>
+    <div class="result">
+      <div class="r-item"><span>本次得分</span><b id="finalScore">0</b></div>
+      <div class="r-item"><span>捏爆数量</span><b id="finalPops">0</b></div>
+      <div class="r-item"><span>最高连击</span><b id="finalCombo">0</b></div>
+    </div>
+    <button class="btn" id="againBtn">再来一局</button>
+    <button class="btn-ghost" id="backBtn">换个模式</button>
+    <div class="meta">本次玩法 <b id="modeNow">气球模式</b> · 最佳成绩 <b id="bestEnd">0</b></div>
+  </div>
+</div>
+
+<script src="js/utils.js"></script>
+<script src="js/slime-samples.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/blob.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/hand.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
