@@ -50,7 +50,8 @@
   const MODES = {
     balloon: { name: '气球模式', hint: '张开手掌再握紧 · 捏爆', mouse: '按住并拖动 · 捏爆压力' },
     slime: { name: '起泡胶模式', hint: '张开手掌再握紧 · 一捏整块瘪下去', mouse: '按住并拖动 · 一捏就瘪' },
-    crispy: { name: '脆皮捏捏', hint: '张开手掌再握紧 · 白蜡裂开', mouse: '按住并拖动 · 捏瘪蜡壳' }
+    crispy: { name: '脆皮捏捏', hint: '张开手掌再握紧 · 白蜡裂开', mouse: '按住并拖动 · 捏瘪蜡壳' },
+    custom: { name: '自定义', hint: '张开手掌再握紧 · 捏碎它', mouse: '按住并拖动 · 捏碎它' }
   };
   let MODE = 'balloon';
   try {
@@ -218,21 +219,46 @@
     G.pops++;
 
     const R = b.r * b.scale;
-    if (b.style === 'crispy') {
+    const C = Blob.CUSTOM;
+
+    if (b.style === 'photo' && C) {
+      // 自定义图片：按用户选的那个「捏爆的样子」收场
+      const col = C.avg || b.color;
+      const kind = C.fx || 'burst';
+      if (kind === 'squash') {
+        fx.squash(b.x, b.y, R, col);
+        b.crush('squash');
+      } else if (kind === 'crack') {
+        fx.crispCrush(b.x, b.y, R, '#fffaf0', col, true);
+        b.crush('crack');
+      } else if (kind === 'melt') {
+        fx.melt(b.x, b.y, R, col);
+        b.crush('melt');
+      } else if (kind === 'crumple') {
+        fx.crumple(b.x, b.y, R, col);
+        b.crush('crumple');
+      } else {
+        fx.pop(b.x, b.y, R, col);
+        b.dead = true;
+      }
+    } else if (b.style === 'crispy') {
       // 白蜡裂开 → 蜡屑剥落 → 整颗瘪下去
       fx.crispCrush(b.x, b.y, R, b.color, b.inner);
       b.crush();
-      Sfx.popCrispy(G.combo);
     } else if (b.style === 'slime') {
       // 一捏整块按瘪，表面的泡被挤扁
       fx.slimeSquash(b.x, b.y, R, b.color);
       b.crush();
-      Sfx.popSlime(G.combo);
     } else {
       fx.pop(b.x, b.y, R, b.color);
       b.dead = true;
-      Sfx.pop(G.combo);
     }
+
+    // 声音：自定义模式完全听用户选的那套，其余跟材质走
+    if (MODE === 'custom' && C) Sfx.popForSound(C.sound, G.combo);
+    else if (b.style === 'crispy') Sfx.popCrispy(G.combo);
+    else if (b.style === 'slime') Sfx.popSlime(G.combo);
+    else Sfx.pop(G.combo);
 
     fx.text(b.x, b.y - R * 0.5, '+' + pts, G.combo >= 5 ? '#ffe9a8' : '#ffffff');
 
@@ -394,6 +420,73 @@
     });
   }
 
+  // ---------- 自定义模式 ----------
+  const customCard = document.getElementById('customCard');
+  let backToMode = 'balloon';
+
+  function openCustom() {
+    if (!window.Custom) return;
+    backToMode = MODE === 'custom' ? 'balloon' : MODE;
+    Sfx.init();
+    Sfx.resume();
+    Sfx.preview(Custom.get().sound);
+    Custom.open(startCustom, cancelCustom);
+  }
+
+  async function startCustom() {
+    Custom.close();
+    MODE = 'custom';
+    try { localStorage.setItem(MODE_KEY, 'custom'); } catch (e) { /* 隐私模式 */ }
+    document.body.dataset.mode = 'custom';
+    if (modePick) for (const btn of modePick.querySelectorAll('button')) btn.classList.remove('on');
+    if (modeNow) modeNow.textContent = '自定义';
+    if (hintHand) hintHand.textContent = MODES.custom.hint;
+    if (hintMouse) hintMouse.textContent = MODES.custom.mouse;
+
+    // 摄像头还没开就先申请，别一声不响直接进鼠标模式
+    if (hasHand() && !Hand.live && !camBusy
+      && el.startBtn.dataset.mode !== 'mouse'
+      && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      camBusy = true;
+      el.startBtn.classList.add('busy');
+      el.startBtn.textContent = '正在请求摄像头…';
+      const ok = await Hand.start(msg => { el.startBtn.textContent = msg; });
+      camBusy = false;
+      el.startBtn.classList.remove('busy');
+      if (ok) {
+        el.startBtn.textContent = '开始捏爆';
+        if (mouseBtn) mouseBtn.style.display = 'none';
+      } else {
+        el.startBtn.dataset.mode = 'mouse';
+        el.startBtn.textContent = '用鼠标开始';
+        if (mouseBtn) mouseBtn.style.display = 'none';
+        if (camHint) {
+          camHint.textContent = Hand.error + '，这一局先用鼠标捏';
+          camHint.classList.add('warn');
+        }
+        // 已经进局了，提示得飘在场上，不能只写在首页那行小字里
+        if (Hand.toast) Hand.toast(Hand.error + ' · 这一局先用鼠标');
+      }
+    }
+    startGame();
+  }
+
+  // 关掉面板回首页：背景里的球要退回原来的材质
+  function cancelCustom() {
+    Custom.close();
+    setMode(backToMode);
+  }
+
+  if (customCard) customCard.addEventListener('click', openCustom);
+
+  // 图片是异步读回来 / 解码完的，场上的球得换成照片
+  document.addEventListener('custom:ready', () => {
+    if (MODE !== 'custom') return;
+    if (G.phase !== 'idle' && G.phase !== 'over') return;
+    balls.length = 0;
+    for (let i = 0; i < G.target; i++) balls.push(spawnInside());
+  });
+
   // ---------- 流程 ----------
   function startGame() {
     Sfx.init(); Sfx.resume();
@@ -527,10 +620,21 @@
   });
 
   window.addEventListener('keydown', e => {
-    if (e.code === 'Escape') { e.preventDefault(); quitToHome(); return; }
+    if (e.code === 'Escape') {
+      // 自定义面板开着时，Esc 只关面板，别把整局也退掉
+      const cs = document.getElementById('customScreen');
+      if (cs && cs.classList.contains('show')) { e.preventDefault(); cancelCustom(); return; }
+      e.preventDefault(); quitToHome(); return;
+    }
     if (e.code === 'Space' && (G.phase === 'idle' || G.phase === 'over')) {
       e.preventDefault();
-      startGame();
+      // 首页按空格跟点那颗大按钮走同一条路：没摄像头就先去申请
+      if (G.phase === 'idle') {
+        if (el.startBtn.dataset.mode === 'mouse') startGame();
+        else startWithHands();
+      } else {
+        startGame();
+      }
     }
   });
 
@@ -644,6 +748,7 @@
 
   window.addEventListener('resize', resize);
   resize();
+  if (window.Custom) Custom.boot();   // 先恢复上次的自定义配置，再造球
   setMode(MODE);
   el.bestStart.textContent = U.fmt(getBest());
   updateHud();

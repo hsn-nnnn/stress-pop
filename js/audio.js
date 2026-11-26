@@ -6,13 +6,32 @@ const AUDIO_ROOT = new URL('../', document.currentScript ? document.currentScrip
 const Sfx = {
   ctx: null,
   on: true,
-  // 各模式独立节流：共用一个时间戳会让「刚点完气球再点起泡胶」被吞掉
-  lastAt: { balloon: 0, slime: 0, crispy: 0 },
+  // 最近 12ms 内每个音色已经响过的时间戳
+  voices: {},
+
+  // 这一声排第几：0 表示窗口内第一声，1、2 是同一瞬间跟着叠上来的
+  // 以前是「12ms 内只准响一声」，同时捏爆两颗时第二颗就彻底没声了
+  slot(key) {
+    const now = this.ctx.currentTime;
+    const list = (this.voices[key] || []).filter(t => now - t < 0.012);
+    this.voices[key] = list;
+    if (list.length >= 3) return -1;      // 超过 3 层就丢掉，防手指抖动刷成噪声
+    list.push(now);
+    return list.length - 1;
+  },
+
+  // 叠上来的往后错开几十毫秒：同时响只会显得「一下更响」，错开才听得出是两下
+  offAt(n) { return n ? 0.036 * n + U.rand(0, 0.02) : 0; },
+  offGain(n) { return 1 / (1 + n * 0.55); },
 
   // 起泡胶：从参考录音里截的「捏爆一把泡」，每段 175~220ms
   slimeBufs: null,
   slimeLoading: false,
   slimeFailed: false,
+
+  // 网上取的实录音效（js/sfx-samples.js）：按包解码后缓存
+  packs: {},
+  packsReady: false,
 
   init() {
     if (this.ctx) return;
@@ -20,6 +39,7 @@ const Sfx = {
     if (!AC) return;
     this.ctx = new AC();
     this.loadSlime();
+    this.loadPacks();
 
     // 密集的「啵啵啵」叠在一起容易削波，用压缩器兜住。
     // 不用 WaveShaper 软饱和——饱和会把清脆的瞬态压扁，听着就发闷
@@ -82,27 +102,34 @@ const Sfx = {
     }).catch(() => { this.slimeFailed = true; });
   },
 
-  // 首页点模式卡的试听：等音频上下文跑起来、起泡胶样本到位再发声，
-  // 否则会在点击那一瞬退回合成音，听上去就跟气球串了
-  preview(mode) {
+  // 泡沫纸 / 玻璃 / 撕纸 / 水花 / 咔嚓：页面一加载就解码好，点下去立刻有声音
+  loadPacks() {
+    const S = window.SFX_SAMPLES;
+    if (!S || this.packsReady) return;
+    this.packsReady = true;
+    for (const key of Object.keys(S)) {
+      const list = S[key];
+      if (!Array.isArray(list) || !list.length) continue;
+      Promise.all(list.map(b64 => {
+        try {
+          const bin = atob(b64);
+          const buf = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+          return new Promise((res, rej) => this.ctx.decodeAudioData(buf.buffer, res, rej)).catch(() => null);
+        } catch (e) { return null; }
+      })).then(ok => {
+        const good = ok.filter(Boolean);
+        if (good.length) this.packs[key] = good;
+      });
+    }
+  },
+
+  // 首页点模式卡的试听：等音频上下文跑起来再发声
+  preview(key) {
     if (!this.on) return;
     this.init();
     if (!this.ctx) return;
-
-    const fire = () => {
-      if (mode !== 'slime') return this.popFor(mode, 0);
-      // 样本还在路上就等它（最多 700ms），别急着用合成音顶替
-      if (this.slimeBufs) return this.popSlime(0);
-      if (this.slimeFailed) return this.popSlimeSynth(0);
-      const t0 = performance.now();
-      const tick = () => {
-        if (this.slimeBufs) return this.popSlime(0);
-        if (this.slimeFailed || performance.now() - t0 > 700) return this.popSlimeSynth(0);
-        setTimeout(tick, 40);
-      };
-      tick();
-    };
-
+    const fire = () => this.popForSound(key, 0);
     const p = this.ctx.state === 'suspended' ? this.ctx.resume() : Promise.resolve();
     p.then(fire, fire);
   },
@@ -112,9 +139,10 @@ const Sfx = {
     if (!this.on) return;
     this.init();
     if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    if (t - this.lastAt.balloon < 0.018) return; // 防止爆音
-    this.lastAt.balloon = t;
+    const n = this.slot('pop');
+    if (n < 0) return;
+    const t = this.ctx.currentTime + this.offAt(n);
+    const vol = this.offGain(n);
 
     const base = 520 + Math.min(streak, 24) * 26;
     const o = this.ctx.createOscillator();
@@ -122,32 +150,63 @@ const Sfx = {
     o.type = 'sine';
     o.frequency.setValueAtTime(base * U.rand(0.92, 1.12), t);
     o.frequency.exponentialRampToValueAtTime(base * 0.24, t + 0.1);
-    g.gain.setValueAtTime(0.22, t);
+    g.gain.setValueAtTime(0.22 * vol, t);
     g.gain.exponentialRampToValueAtTime(0.0008, t + 0.14);
 
     // 一点噪声，做出「噗」的质感
-    const n = this.ctx.createBufferSource();
+    const nz = this.ctx.createBufferSource();
     const buf = this.ctx.createBuffer(1, 1024, this.ctx.sampleRate);
     const d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-    n.buffer = buf;
+    nz.buffer = buf;
     const nf = this.ctx.createBiquadFilter();
     nf.type = 'bandpass';
     nf.frequency.value = 1400;
     const ng = this.ctx.createGain();
-    ng.gain.value = 0.09;
+    ng.gain.value = 0.09 * vol;
 
     o.connect(g).connect(this.master);
-    n.connect(nf).connect(ng).connect(this.master);
+    nz.connect(nf).connect(ng).connect(this.master);
     o.start(t); o.stop(t + 0.16);
-    n.start(t); n.stop(t + 0.06);
+    nz.start(t); nz.stop(t + 0.06);
   },
 
-  // 按模式分发
-  popFor(mode, streak) {
-    if (mode === 'slime') return this.popSlime(streak);
-    if (mode === 'crispy') return this.popCrispy(streak);
-    return this.pop(streak);
+  // 按音色分发：前三个是原来的合成/旧样本，其余是网上取的实录
+  popForSound(key, streak) {
+    if (key === 'none') return;          // 用户选了静音
+    if (key === 'slime') return this.popSlime(streak);
+    if (key === 'crispy') return this.popCrispy(streak);
+    if (key === 'pop' || key === 'balloon' || !key) return this.pop(streak);
+    return this.playPack(key, streak);
+  },
+
+  // 实录音效：随机取一段，播放速度轻微跑偏，避免连点时听着是同一段
+  playPack(key, streak) {
+    if (!this.on) return;
+    this.init();
+    if (!this.ctx) return;
+    const n = this.slot('pack:' + key);
+    if (n < 0) return;
+
+    const bufs = this.packs[key];
+    if (!bufs) return;      // 还没解码完：宁可不响，也别拿别的音色顶替
+
+    const t = this.ctx.currentTime + this.offAt(n);
+    const vol = this.offGain(n);
+
+    const play = (at, gain, rate) => {
+      const s = this.ctx.createBufferSource();
+      s.buffer = bufs[U.randInt(0, bufs.length - 1)];
+      s.playbackRate.value = rate;
+      const g = this.ctx.createGain();
+      g.gain.value = gain;
+      s.connect(g).connect(this.master);
+      s.start(at);
+    };
+
+    play(t, 0.66 * vol, U.rand(0.95, 1.06));
+    // 连击高了再叠一层错开的，像一次捏碎好几片
+    if (streak >= 6) play(t + U.rand(0.03, 0.08), 0.38 * vol, U.rand(0.9, 0.97));
   },
 
   // 起泡胶：捏一下 = 一段实录「捏爆一把泡」。连击越高叠得越厚
@@ -155,13 +214,14 @@ const Sfx = {
     if (!this.on) return;
     this.init();
     if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    if (t - this.lastAt.slime < 0.018) return;
-    this.lastAt.slime = t;
+    const n = this.slot('slime');
+    if (n < 0) return;
 
-    if (!this.slimeBufs) return this.popSlimeSynth(streak);
+    if (!this.slimeBufs) return this.popSlimeSynth(streak, n);
 
     const bufs = this.slimeBufs;
+    const t = this.ctx.currentTime + this.offAt(n);
+    const vol = this.offGain(n);
     const play = (at, gain, rate) => {
       const s = this.ctx.createBufferSource();
       s.buffer = bufs[U.randInt(0, bufs.length - 1)];
@@ -173,15 +233,16 @@ const Sfx = {
     };
 
     // 主段：音量给足，这是解压感的主要来源
-    play(t, 0.72, U.rand(0.94, 1.06));
+    play(t, 0.72 * vol, U.rand(0.94, 1.06));
 
     // 连击够高时再叠一段错开的，听着像一大把泡同时被压碎
-    if (streak >= 6) play(t + U.rand(0.03, 0.07), 0.42, U.rand(0.9, 0.98));
+    if (streak >= 6) play(t + U.rand(0.03, 0.07), 0.42 * vol, U.rand(0.9, 0.98));
   },
 
   // 样本没加载成功时的退路：依旧是合成的一串脆啵
-  popSlimeSynth(streak) {
-    const t = this.ctx.currentTime;
+  popSlimeSynth(streak, slotNo) {
+    const t = this.ctx.currentTime + this.offAt(slotNo || 0);
+    const vol = this.offGain(slotNo || 0);
     const sr = this.ctx.sampleRate;
 
     // ① 胶体被捏住那一下：很短的一层「唧」，只当垫底，不能厚
@@ -200,17 +261,17 @@ const Sfx = {
     af.frequency.setValueAtTime(700, t);
     af.frequency.exponentialRampToValueAtTime(1500, t + 0.06);
     const ag = this.ctx.createGain();
-    ag.gain.value = 0.1;
+    ag.gain.value = 0.1 * vol;
     as.connect(af).connect(ag).connect(this.master);
     as.start(t);
 
     // ② 主体：一串清脆的泡，错开破。一次捏下去就是一把，连击越多泡越多
     // 间隔不能太密——低于 20ms 人耳就分不出单颗，只会糊成一片噪声
-    const n = 5 + Math.min(3, Math.floor(streak / 4)) + U.randInt(0, 1);
+    const cnt = 5 + Math.min(3, Math.floor(streak / 4)) + U.randInt(0, 1);
     let at = t + 0.006;
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < cnt; i++) {
       const f0 = 700 * Math.pow(2, U.randInt(0, 8) / 12) * U.rand(0.97, 1.04);
-      this.onePop(at, f0, 0.95 - i * 0.035);
+      this.onePop(at, f0, (0.95 - i * 0.035) * vol);
       at += U.rand(0.020, 0.042);
     }
 
@@ -220,7 +281,7 @@ const Sfx = {
     o.type = 'sine';
     o.frequency.setValueAtTime(120, t);
     o.frequency.exponentialRampToValueAtTime(68, t + 0.045);
-    g.gain.setValueAtTime(0.06, t);
+    g.gain.setValueAtTime(0.06 * vol, t);
     g.gain.exponentialRampToValueAtTime(0.0008, t + 0.06);
     o.connect(g).connect(this.master);
     o.start(t); o.stop(t + 0.07);
@@ -277,9 +338,10 @@ const Sfx = {
     if (!this.on) return;
     this.init();
     if (!this.ctx) return;
-    const t = this.ctx.currentTime;
-    if (t - this.lastAt.crispy < 0.03) return;
-    this.lastAt.crispy = t;
+    const n = this.slot('crispy');
+    if (n < 0) return;
+    const t = this.ctx.currentTime + this.offAt(n);
+    const vol = this.offGain(n);
 
     const sr = this.ctx.sampleRate;
 
@@ -296,7 +358,7 @@ const Sfx = {
     hp.type = 'highpass';
     hp.frequency.value = 2200;
     const cg = this.ctx.createGain();
-    cg.gain.setValueAtTime(0.46, t);
+    cg.gain.setValueAtTime(0.46 * vol, t);
     cs.connect(hp).connect(cg).connect(this.master);
     cs.start(t);
 
@@ -306,7 +368,7 @@ const Sfx = {
     o.type = 'triangle';
     o.frequency.setValueAtTime(U.rand(180, 240), t);
     o.frequency.exponentialRampToValueAtTime(70, t + 0.045);
-    og.gain.setValueAtTime(0.13, t);
+    og.gain.setValueAtTime(0.13 * vol, t);
     og.gain.exponentialRampToValueAtTime(0.0008, t + 0.06);
     o.connect(og).connect(this.master);
     o.start(t); o.stop(t + 0.07);
@@ -330,7 +392,7 @@ const Sfx = {
     shp.type = 'highpass';
     shp.frequency.value = 3000;
     const sg = this.ctx.createGain();
-    sg.gain.setValueAtTime(0.46, t);
+    sg.gain.setValueAtTime(0.46 * vol, t);
     ss.connect(shp).connect(sg).connect(this.master);
     ss.start(t + 0.02);
   },

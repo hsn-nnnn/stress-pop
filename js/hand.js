@@ -483,7 +483,7 @@ const Hand = (() => {
   }
 
   return {
-    start, stop, sync, draw, drawPreview, setHands,
+    start, stop, sync, draw, drawPreview, setHands, toast,
     get status() { return S.status; },
     get error() { return S.err; },
     get detectMs() { return S.detectMs; },

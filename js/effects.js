@@ -10,6 +10,7 @@ class Effects {
     this.goo = [];       // 爆浆内馅
     this.bubbles = [];   // 起泡胶气泡
     this.puffs = [];     // 柔光扩散
+    this.drips = [];     // 融化时往下淌的液柱
   }
 
   pop(x, y, r, color) {
@@ -64,7 +65,9 @@ class Effects {
   }
 
   // ---------- 脆皮捏捏：白蜡先裂开，蜡屑剥落，整颗跟着瘪下去 ----------
-  crispCrush(x, y, r, shell, flesh) {
+  // rim=true 时（照片球）给碎片和裂纹加一道暗边：
+  // 照片底色很浅的话，近乎纯白的蜡屑贴在同色球身上就看不见了
+  crispCrush(x, y, r, shell, flesh, rim) {
     // 裂纹：从中心放射的折线，随塌陷一起张开
     const n = U.randInt(5, 8);
     const segs = [];
@@ -76,7 +79,7 @@ class Effects {
       });
     }
     if (this.cracks.length > 14) this.cracks.shift();
-    this.cracks.push({ x, y, r, segs, t: 0, life: 0.42 });
+    this.cracks.push({ x, y, r, segs, t: 0, life: 0.42, seam: !!rim });
 
     // 蜡屑：偏白的薄片，剥落得比较轻
     const m = U.randInt(12, 18);
@@ -97,6 +100,7 @@ class Effects {
         rot: U.rand(0, TAU), rotV: U.rand(-8, 8),
         size: r * U.rand(0.07, 0.17),
         poly,
+        rim: !!rim,
         color: U.shade('#fffaf0', -U.rand(0, 0.08)),
         t: 0, life: U.rand(0.5, 0.85)
       });
@@ -156,6 +160,89 @@ class Effects {
     }
   }
 
+  // ---------- 自定义模式：三种额外的收场 ----------
+  // 捏扁：整块被按下去，边缘往两侧挤
+  squash(x, y, r, color) {
+    if (this.puffs.length > 12) this.puffs.shift();
+    this.puffs.push({
+      x, y: y + r * 0.16, r0: r * 0.6, r1: r * 1.5,
+      color: U.shade(color, 0.4), t: 0, life: 0.4
+    });
+    for (let i = 0; i < 10; i++) {
+      const side = i % 2 ? 1 : -1;
+      this.sparks.push({
+        x: x + side * r * 0.72,
+        y: y + U.rand(-0.3, 0.4) * r,
+        vx: side * U.rand(60, 180),
+        vy: U.rand(-90, 10),
+        r: U.rand(1, 2.4),
+        t: 0, life: U.rand(0.25, 0.5),
+        color: Math.random() < 0.5 ? '#ffffff' : U.shade(color, 0.3)
+      });
+    }
+  }
+
+  // 融化：往下淌的液柱 + 落下的细滴
+  melt(x, y, r, color) {
+    if (this.puffs.length > 12) this.puffs.shift();
+    this.puffs.push({
+      x, y: y + r * 0.35, r0: r * 0.5, r1: r * 1.5,
+      color: U.shade(color, 0.15), t: 0, life: 0.5
+    });
+
+    const n = U.randInt(5, 8);
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + ((n === 1 ? 0 : i / (n - 1) - 0.5) * 2.2) + U.rand(-0.2, 0.2);
+      if (this.drips.length > 40) this.drips.shift();
+      this.drips.push({
+        x: x + Math.cos(a) * r * 0.5,
+        y: y + r * 0.7,                 // 从球底开始淌，别从球身中间冒出来
+        r: r * U.rand(0.05, 0.085),
+        len: r * U.rand(0.5, 0.95),
+        drift: U.rand(-9, 9),
+        fall: r * U.rand(0.6, 1.3),
+        color: U.shade(color, -0.04),
+        t: 0, life: U.rand(0.5, 0.9)
+      });
+    }
+
+    for (let i = 0; i < 7; i++) {
+      this.sparks.push({
+        x: x + U.rand(-0.7, 0.7) * r,
+        y: y + r * 0.3,
+        vx: U.rand(-20, 20), vy: U.rand(20, 90),
+        r: U.rand(0.8, 2),
+        t: 0, life: U.rand(0.3, 0.6),
+        color: U.shade(color, 0.3)
+      });
+    }
+  }
+
+  // 揉皱：碎屑朝中心收成一团，中间轻轻一压
+  crumple(x, y, r, color) {
+    const n = U.randInt(14, 22);
+    for (let i = 0; i < n; i++) {
+      const a = U.rand(0, TAU);
+      const d = r * U.rand(0.7, 1.15);
+      const sp = U.rand(70, 170);
+      if (this.shards.length > 90) this.shards.shift();
+      this.shards.push({
+        x: x + Math.cos(a) * d,
+        y: y + Math.sin(a) * d,
+        vx: -Math.cos(a) * sp,
+        vy: -Math.sin(a) * sp * 0.8 - U.rand(10, 50),
+        rot: U.rand(0, TAU), rotV: U.rand(-12, 12),
+        size: r * U.rand(0.075, 0.15),
+        poly: [{ a: 0, d: 1 }, { a: 1.6, d: 0.86 }, { a: 3.3, d: 1.04 }, { a: 4.8, d: 0.9 }],
+        // 纸屑要亮，压暗了在深色背景上就是一堆黑点
+        color: U.shade(color, U.rand(0.1, 0.5)),
+        t: 0, life: U.rand(0.35, 0.6)
+      });
+    }
+    if (this.puffs.length > 12) this.puffs.shift();
+    this.puffs.push({ x, y, r0: r * 0.25, r1: r * 0.95, color: U.shade(color, 0.4), t: 0, life: 0.22 });
+  }
+
   update(dt) {
     const step = (arr, f) => {
       for (let i = arr.length - 1; i >= 0; i--) {
@@ -192,6 +279,7 @@ class Effects {
     });
     step(this.bubbles);
     step(this.puffs);
+    step(this.drips);
   }
 
   draw(ctx) {
@@ -201,9 +289,44 @@ class Effects {
     this.drawSplats(ctx);
     this.drawShards(ctx);
     this.drawGoo(ctx);
+    this.drawDrips(ctx);
     this.drawCracks(ctx);
     this.drawSparks(ctx);
     this.drawTexts(ctx);
+  }
+
+  // 融化的液柱：越流越细，末端挂一颗水珠
+  drawDrips(ctx) {
+    for (const d of this.drips) {
+      const p = d.t / d.life;
+      const a = p < 0.6 ? 0.95 : 1 - (p - 0.6) / 0.4;
+      const len = d.len * (0.45 + Math.pow(p, 0.55) * 0.95);
+      const w = d.r * (1 - p * 0.45);
+      const x = d.x + d.drift * p;
+      const y = d.y + d.fall * p;
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, a) * 0.96;
+      const gr = ctx.createLinearGradient(x, y - len * 0.5, x, y + len * 0.55);
+      gr.addColorStop(0, U.shade(d.color, 0.3));
+      gr.addColorStop(0.55, d.color);
+      gr.addColorStop(1, U.shade(d.color, -0.24));
+      ctx.fillStyle = gr;
+      ctx.beginPath();
+      ctx.ellipse(x, y, w, len * 0.5, 0, 0, TAU);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x + d.drift * 0.25, y + len * 0.42, w * 0.82, 0, TAU);
+      ctx.fill();
+
+      // 一道竖高光，湿的才像液体
+      ctx.globalAlpha = Math.max(0, a) * 0.34;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(x - w * 0.3, y - len * 0.16, w * 0.22, len * 0.22, 0, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   // 脆壳裂纹：先快速爬开，再整体退掉
@@ -224,6 +347,14 @@ class Effects {
           Math.cos(s.a) * L,
           Math.sin(s.a) * L
         );
+      }
+      if (c.seam) {
+        // 浅色照片上纯白裂纹看不见，先压一道暗缝，再叠高光
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.lineWidth = 3.4 * (1 - p * 0.6);
+        ctx.strokeStyle = `rgba(62,30,12,${a * 0.34})`;
+        ctx.stroke(path);
+        ctx.globalCompositeOperation = 'lighter';
       }
       ctx.lineWidth = 4.5 * (1 - p * 0.6);
       ctx.strokeStyle = `rgba(255,214,140,${a * 0.4})`;
@@ -252,11 +383,24 @@ class Effects {
         if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
       }
       ctx.closePath();
+      if (s.rim) {
+        // 浅色照片上靠一圈投影把碎片托出来
+        ctx.shadowColor = 'rgba(46,22,8,.5)';
+        ctx.shadowBlur = Math.max(2, s.size * 0.26);
+      }
       ctx.fillStyle = s.color;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255,244,220,.45)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
+      if (s.rim) {
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = 'rgba(64,32,14,.45)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = 'rgba(255,244,220,.45)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
       ctx.restore();
     }
   }

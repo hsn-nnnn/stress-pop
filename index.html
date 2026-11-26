@@ -75,6 +75,10 @@
         <span class="mb mb-crispy"></span>
         <b>脆皮捏捏模式</b>
       </button>
+      <button class="mode-card" id="customCard">
+        <span class="mb mb-custom"></span>
+        <b>自定义模式</b>
+      </button>
     </div>
 
     <button class="btn" id="startBtn">开启摄像头 · 开始</button>
@@ -100,11 +104,60 @@
   </div>
 </div>
 
+<!-- 自定义模式：配置面板 -->
+<div class="overlay" id="customScreen" aria-hidden="true">
+  <div class="card custom-card">
+    <button class="c-close" id="cClose" aria-label="关闭">×</button>
+    <div class="kicker">MAKE YOUR OWN</div>
+    <h1 class="c-title">做一个自己的捏捏</h1>
+
+    <div class="ctabs" id="cTabs">
+      <button type="button" class="ctab on" data-kind="text">写点字</button>
+      <button type="button" class="ctab" data-kind="image">传张图</button>
+    </div>
+
+    <div class="cbody">
+      <div class="cprev">
+        <canvas id="cPrev" width="200" height="200"></canvas>
+        <div class="cprev-tip" id="cPrevTip">点一下试试声音</div>
+      </div>
+
+      <div class="cside">
+        <div class="cpane on" id="paneText">
+          <label class="clabel" for="cText">写点什么，最多 6 个字</label>
+          <input id="cText" class="cinput" maxlength="6" placeholder="比如：期末、KPI、我好烦" value="烦" autocomplete="off">
+          <div class="clabel">外面的材质</div>
+          <div class="cchips" id="cMaterial"></div>
+        </div>
+
+        <div class="cpane" id="paneImage">
+          <label class="clabel">传一张图，会裁成圆形</label>
+          <div class="cdrop" id="cDrop" role="button" tabindex="0">
+            <input type="file" id="cFile" accept="image/*" hidden>
+            <span id="cDropText">点这里选图，或把图片拖进来</span>
+          </div>
+          <div class="clabel">捏爆的样子</div>
+          <div class="cchips" id="cFx"></div>
+        </div>
+
+        <div class="clabel">捏起来的声音</div>
+        <div class="cchips cchips-sound" id="cSound"></div>
+      </div>
+    </div>
+
+    <div class="cmeta" id="cHint"></div>
+    <button class="btn" id="cStart">制作成功 · 开始游戏</button>
+    <button class="btn-ghost" id="cBack">返回模式选择</button>
+  </div>
+</div>
+
 <script src="js/utils.js"></script>
 <script src="js/slime-samples.js"></script>
+<script src="js/sfx-samples.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/blob.js"></script>
 <script src="js/effects.js"></script>
+<script src="js/custom.js"></script>
 <script src="js/hand.js"></script>
 <script src="js/game.js"></script>
 </body>

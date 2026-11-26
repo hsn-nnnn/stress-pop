@@ -75,12 +75,24 @@ class Blob {
     this.x = x;
     this.y = y;
     this.r = r;
-    this.style = style || 'balloon';
+
+    // 自定义模式：材质、文字、图片都来自 Blob.CUSTOM
+    const C = style === 'custom' ? (Blob.CUSTOM || null) : null;
+    this.label = '';
+    this.photo = null;
+    if (C) {
+      this.label = C.kind === 'text' ? (C.text || '') : '';
+      this.photo = C.kind === 'image' ? (C.img || null) : null;
+      this.style = this.photo ? 'photo' : (C.material || 'balloon');
+    } else {
+      this.style = style || 'balloon';
+    }
     this.shape = this.style === 'crispy' ? U.pick(CRISPY_SHAPES) : null;
 
     this.color = color || (
       this.shape ? this.shape.color :
-      this.style === 'slime' ? U.pick(PALETTE_SLIME) : U.pick(PALETTE)
+      this.style === 'slime' ? U.pick(PALETTE_SLIME) :
+      this.style === 'photo' ? ((C && C.avg) || '#ff8ad4') : U.pick(PALETTE)
     );
     // 脆皮的果肉色
     this.inner = this.shape ? this.shape.flesh : null;
@@ -115,10 +127,10 @@ class Blob {
     this.sy = 1;
     this.alpha = 1;
 
-    // 不规则凸起：气球 1~2 个；起泡胶 5~7 个大凸起堆成云朵；脆皮走自己的轮廓
+    // 不规则凸起：气球 1~2 个；起泡胶 5~7 个大凸起堆成云朵；脆皮走自己的轮廓；照片是正圆
     this.nubs = [];
     const n = this.style === 'slime' ? U.randInt(5, 7)
-      : this.style === 'crispy' ? 0
+      : this.style === 'crispy' || this.style === 'photo' ? 0
       : U.randInt(1, 2);
     const base = U.rand(0, TAU);
     for (let i = 0; i < n; i++) {
@@ -165,6 +177,33 @@ class Blob {
       this.crushT += dt;
       const p = Math.min(1, this.crushT / this.crushLife);
       this.crushP = p;
+      const kind = this.crushKind || 'squash';
+
+      this.x += this.vx * dt * 0.02;
+      this.y += this.vy * dt * 0.02;
+
+      // 融化：先堆下来，再拉长往下淌，最后淡掉
+      if (kind === 'melt') {
+        const k = Math.min(1, this.crushT / 0.16);
+        const ke = 1 - Math.pow(1 - k, 3);
+        this.sy = 1 + ke * 0.22 + p * 0.24;
+        this.sx = 1 - ke * 0.14 - p * 0.16;
+        this.alpha = p < 0.6 ? 1 : 1 - ((p - 0.6) / 0.4) * 0.94;
+        this.wob = Math.sin(this.crushT * 11) * 0.028 * (1 - p);
+        if (this.crushT >= this.crushLife) this.dead = true;
+        return;
+      }
+
+      // 揉皱：整团往里收，同时高频抖两下
+      if (kind === 'crumple') {
+        const k = Math.min(1, this.crushT / 0.34);
+        const e = 1 - Math.pow(1 - k, 2);
+        this.sx = this.sy = 1 - e * 0.44;
+        this.wob = Math.sin(this.crushT * 74) * 0.1 * (1 - k);
+        this.alpha = p < 0.55 ? 1 : 1 - (p - 0.55) / 0.45;
+        if (this.crushT >= this.crushLife) this.dead = true;
+        return;
+      }
 
       const dip = this.style === 'crispy' ? 0.18 : 0.16;
       const k = Math.min(1, this.crushT / dip);
@@ -189,8 +228,6 @@ class Blob {
       // 前半程保持不透明，最后再一口气淡掉
       this.alpha = tail < 0.55 ? 1 : 1 - (tail - 0.55) / 0.45;
       this.wob = 0;
-      this.x += this.vx * dt * 0.02;
-      this.y += this.vy * dt * 0.02;
 
       if (this.crushT >= this.crushLife) this.dead = true;
       return;
@@ -256,11 +293,14 @@ class Blob {
     return dx * dx + dy * dy < (R * 0.94) ** 2;
   }
 
-  // 一捏就瘪
-  crush() {
+  // 一捏就瘪：kind 决定怎么瘪（squash 压扁 / crack 裂开塌 / melt 融化 / crumple 揉皱）
+  crush(kind) {
     if (this.state !== 'alive') return false;
     this.state = 'crush';
     this.crushT = 0;
+    this.crushKind = kind || 'squash';
+    if (this.crushKind === 'melt') this.crushLife = 0.92;
+    else if (this.crushKind === 'crumple') this.crushLife = 0.56;
     this.vx *= 0.05;
     this.vy *= 0.05;
     return true;
@@ -490,6 +530,9 @@ class Blob {
     }
     c.restore();
 
+    // 自定义文字：只印在蜡壳上，不印在果肉上（否则裂开时会有两层字）
+    if (!flesh && this.label) this.drawLabel(c, r * 0.9);
+
     // 蒂 / 叶 / 萼片：从顶部长出来，画在裁剪之外
     // 用 topX 而不是 0，歪脖子的梨、斜放的黄瓜才对得上
     const ty = this.topY;
@@ -572,9 +615,10 @@ class Blob {
     return cv;
   }
 
-  // 球体烘焙成一张贴图，每帧只 drawImage；三种材质各烘焙一套
+  // 球体烘焙成一张贴图，每帧只 drawImage；材质各烘焙一套
   bake() {
     if (this.style === 'crispy') { this.bakeCrispy(); return; }
+    if (this.style === 'photo') { this.bakePhoto(); return; }
 
     const dpr = Blob.DPR || 1;
     const pad = Blob.PAD;
@@ -700,7 +744,115 @@ class Blob {
     }
     c.restore();
 
+    // 文字最后印，压在高光上面，才不会被白色光斑洗淡
+    if (this.label) {
+      c.save();
+      c.beginPath();
+      c.arc(0, 0, r * 0.985, 0, TAU);
+      c.clip();
+      this.drawLabel(c, r);
+      c.restore();
+    }
+
     this.sprite = cv;
+  }
+
+  // 自定义图片：裁成正圆 + 球面光影 + 白边，像一枚能捏起来的贴纸
+  bakePhoto() {
+    const dpr = Blob.DPR || 1;
+    this.pad = 1.2;
+    const size = Math.max(8, Math.ceil(this.r * this.pad * 2 * dpr));
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = size;
+    const c = cv.getContext('2d');
+    c.translate(size / 2, size / 2);
+    const R = this.r * dpr;
+    const img = this.photo;
+
+    c.save();
+    c.beginPath();
+    c.arc(0, 0, R, 0, TAU);
+    c.clip();
+
+    if (img && img.width) {
+      const s = Math.max((R * 2) / img.width, (R * 2) / img.height);
+      const w = img.width * s, h = img.height * s;
+      c.drawImage(img, -w / 2, -h / 2, w, h);
+    } else {
+      c.fillStyle = this.color;
+      c.fillRect(-R, -R, R * 2, R * 2);
+    }
+
+    // 球面光影：左上亮、右下暗，不然照片看着就是一张平贴纸
+    const g = c.createRadialGradient(-R * 0.3, -R * 0.38, R * 0.05, 0, 0, R * 1.14);
+    g.addColorStop(0, 'rgba(255,255,255,.32)');
+    g.addColorStop(0.42, 'rgba(255,255,255,.06)');
+    g.addColorStop(0.72, 'rgba(20,6,36,0)');
+    g.addColorStop(1, 'rgba(20,6,36,.42)');
+    c.fillStyle = g;
+    c.fillRect(-R, -R, R * 2, R * 2);
+
+    // 顶部弧形高光
+    c.globalAlpha = 0.46;
+    c.translate(-R * 0.26, -R * 0.4);
+    c.rotate(-0.42);
+    const hg = c.createRadialGradient(0, 0, 0, 0, 0, R * 0.5);
+    hg.addColorStop(0, 'rgba(255,255,255,.85)');
+    hg.addColorStop(0.5, 'rgba(255,255,255,.2)');
+    hg.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = hg;
+    c.beginPath();
+    c.ellipse(0, 0, R * 0.5, R * 0.26, 0, 0, TAU);
+    c.fill();
+    c.restore();
+
+    // 边缘白边：软胶感
+    c.beginPath();
+    c.arc(0, 0, R - Math.max(1, R * 0.014), 0, TAU);
+    c.strokeStyle = 'rgba(255,255,255,.68)';
+    c.lineWidth = Math.max(1.5, R * 0.032);
+    c.stroke();
+
+    this.sprite = cv;
+  }
+
+  // 把文字印在球面上：白字 + 深描边，三种材质上都看得清
+  drawLabel(c, r) {
+    const chars = Array.from(this.label || '');
+    const n = chars.length;
+    if (!n) return;
+
+    let lines, size;
+    if (n <= 3) {
+      lines = [chars.join('')];
+      size = Math.min(r * 0.62, (r * 1.55) / n);
+    } else if (n === 4) {
+      lines = [chars.slice(0, 2).join(''), chars.slice(2).join('')];
+      size = r * 0.55;
+    } else {
+      const h = Math.ceil(n / 2);
+      lines = [chars.slice(0, h).join(''), chars.slice(h).join('')];
+      size = r * 0.43;
+    }
+
+    const lh = size * 1.14;
+    const y0 = -((lines.length - 1) * lh) / 2 + r * 0.01;
+
+    c.save();
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = `900 ${size.toFixed(1)}px "PingFang SC","Microsoft YaHei","Segoe UI",sans-serif`;
+    c.lineJoin = 'round';
+    c.miterLimit = 2;
+    for (let i = 0; i < lines.length; i++) {
+      const y = y0 + i * lh;
+      c.lineWidth = size * 0.2;
+      c.strokeStyle = 'rgba(32,12,52,.62)';
+      c.strokeText(lines[i], 0, y, r * 1.72);
+      c.fillStyle = '#ffffff';
+      c.fillText(lines[i], 0, y, r * 1.72);
+    }
+    c.restore();
   }
 
   draw(ctx) {
@@ -724,11 +876,17 @@ class Blob {
       ctx.globalAlpha = 1;
     }
 
-    const dy = r * (1 - this.sy) * 0.35;   // 塌陷时往下沉一点
+    const dy = this.crushKind === 'melt'
+      ? r * (this.sy - 1) * 0.5      // 融化时底部不动，只往下淌
+      : r * (1 - this.sy) * 0.35;    // 塌陷时往下沉一点
 
     ctx.save();
     ctx.translate(this.x, this.y + dy);
-    ctx.rotate(this.rot);
+    // 印了字、贴了图的球保持正立，转起来字会歪得没法读；
+    // 融化要竖直往下淌，所以旋转角也要归零
+    let rot = (this.label || this.photo) ? 0 : this.rot;
+    if (this.crushKind === 'melt') rot *= 1 - Math.min(1, crushP * 3);
+    ctx.rotate(rot);
     ctx.scale((1 + this.wob) * this.sx, (1 - this.wob) * this.sy);
     const d = this.r * (this.pad || Blob.PAD);
     ctx.globalAlpha = this.alpha;
@@ -744,8 +902,9 @@ class Blob {
     }
 
     // 表情跟着一起被压没，否则压扁后会变成一道黑印子
+    // 印了字的球、贴了照片的球都不画表情，不然五官会叠在一起
     const faceA = Math.max(0, 1 - crushP * 2.4);
-    if (faceA > 0.02) {
+    if (!this.label && !this.photo && faceA > 0.02) {
       ctx.globalAlpha = this.alpha * faceA;
       this.drawFace(ctx, cry ? r * (this.faceRatio || 1) : r);
     }

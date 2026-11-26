@@ -291,16 +291,16 @@ h1 {
 /* ---------- 模式选择 ---------- */
 .modes {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 13px;
   margin-top: 28px;
 }
 .mode-card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
-  padding: 32px 14px 30px;
+  gap: 15px;
+  padding: 26px 8px 24px;
   border: 1px solid rgba(255,255,255,.1);
   border-radius: 20px;
   background: rgba(0,0,0,.2);
@@ -317,7 +317,7 @@ h1 {
   color: #fff;
   box-shadow: 0 0 0 1px rgba(255,170,235,.32), 0 10px 28px -10px rgba(255,120,210,.85);
 }
-.mode-card b { font-size: 16px; font-weight: 800; letter-spacing: .02em; }
+.mode-card b { font-size: 14.5px; font-weight: 800; letter-spacing: .02em; white-space: nowrap; }
 
 /* 三种材质的预览球 */
 .mb {
@@ -366,14 +366,15 @@ h1 {
     linear-gradient(64deg, transparent 57%, rgba(255,255,255,.55) 58.5%, transparent 60%);
 }
 
-/* 窄屏（手机竖屏）：三列还得放得下，只缩预览球和字号 */
-@media (max-width: 560px) {
+/* 窄屏（手机竖屏）：四张改成两行两列，球和字一起缩 */
+@media (max-width: 620px) {
   #startScreen .card { padding: 28px 16px 22px; }
-  .modes { gap: 9px; margin-top: 20px; }
-  .mode-card { padding: 18px 6px 15px; gap: 9px; border-radius: 16px; }
+  .modes { grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 20px; }
+  .mode-card { padding: 18px 6px 15px; gap: 10px; border-radius: 16px; }
   .mode-card b { font-size: 12.5px; }
-  .mode-card i { font-size: 9.5px; line-height: 1.4; }
   .mb { width: 42px; height: 42px; }
+  .mb-custom::after { font-size: 20px; }
+  .mb-custom.has-char::after { font-size: 19px; }
 }
 
 .btn {
@@ -465,4 +466,177 @@ h1 {
   font-size: 19px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 首页第四张卡：自定义（和另外三张并排，同一个球） ---------- */
+.mb-custom {
+  background:
+    radial-gradient(circle at 33% 27%, rgba(255,255,255,.9) 2%, rgba(255,255,255,.28) 24%, transparent 46%),
+    conic-gradient(from 210deg, #ff8ad4, #c58bff, #8fd4ff, #ffd36e, #8bffd0, #ff8ad4);
+  box-shadow: inset -4px -6px 12px rgba(60,0,50,.28), 0 6px 16px -6px rgba(200,120,255,.75);
+}
+.mb-custom::after {
+  content: "＋";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 27px;
+  font-weight: 900;
+  color: #32114e;
+}
+.mb-custom.has-img {
+  background-size: cover;
+  background-position: center;
+  box-shadow: inset -4px -6px 12px rgba(60,0,50,.28), 0 6px 16px -6px rgba(200,120,255,.75), inset 0 0 0 2px rgba(255,255,255,.55);
+}
+.mb-custom.has-img::after { content: ""; }
+.mb-custom.has-char::after {
+  content: attr(data-char);
+  font-size: 26px;
+  color: #2b1140;
+  text-shadow: 0 1px 0 rgba(255,255,255,.6);
+}
+
+/* ---------- 自定义面板 ---------- */
+.custom-card {
+  position: relative;
+  width: min(94vw, 860px);
+  padding: 28px 30px 22px;
+  text-align: left;
+}
+.c-title { font-size: clamp(22px, 3vw, 30px); }
+.c-close {
+  position: absolute;
+  top: 14px; right: 16px;
+  width: 30px; height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255,255,255,.07);
+  color: rgba(255,255,255,.55);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  font-family: inherit;
+}
+.c-close:hover { background: rgba(255,255,255,.14); color: #fff; }
+
+.ctabs { display: flex; gap: 8px; margin: 16px 0 18px; }
+.ctab {
+  padding: 8px 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.12);
+  background: rgba(0,0,0,.22);
+  color: rgba(255,255,255,.58);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: .18s;
+}
+.ctab:hover { color: rgba(255,255,255,.85); }
+.ctab.on {
+  background: rgba(255,140,215,.16);
+  border-color: rgba(255,170,235,.65);
+  color: #fff;
+  box-shadow: 0 0 0 1px rgba(255,170,235,.25);
+}
+
+.cbody {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 26px;
+  align-items: center;
+}
+.cprev { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+#cPrev {
+  width: 200px; height: 200px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cprev-tip { font-size: 11px; color: rgba(255,255,255,.38); text-align: center; }
+
+.cside { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+.clabel {
+  font-size: 10.5px;
+  letter-spacing: .14em;
+  color: rgba(255,255,255,.4);
+  margin-top: 5px;
+}
+.cinput {
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.15);
+  background: rgba(0,0,0,.3);
+  color: #fff;
+  font-family: inherit;
+  font-size: 15px;
+  letter-spacing: .04em;
+}
+.cinput::placeholder { color: rgba(255,255,255,.28); letter-spacing: 0; }
+.cinput:focus {
+  outline: none;
+  border-color: rgba(255,170,235,.7);
+  box-shadow: 0 0 0 3px rgba(255,140,215,.13);
+}
+
+.cchips { display: flex; flex-wrap: wrap; gap: 7px; }
+.cchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,.11);
+  background: rgba(0,0,0,.22);
+  color: rgba(255,255,255,.6);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: .16s;
+  -webkit-tap-highlight-color: transparent;
+}
+.cchip:hover { background: rgba(255,255,255,.06); color: rgba(255,255,255,.88); }
+.cchip i { font-style: normal; font-size: 10px; color: rgba(255,255,255,.3); }
+.cchip.on {
+  background: rgba(255,140,215,.16);
+  border-color: rgba(255,170,235,.65);
+  color: #fff;
+  box-shadow: 0 6px 16px -10px rgba(255,120,210,.9);
+}
+.cchip.on i { color: rgba(255,206,238,.72); }
+
+.cpane { display: none; flex-direction: column; gap: 9px; }
+.cpane.on { display: flex; }
+
+.cdrop {
+  padding: 20px 14px;
+  border-radius: 14px;
+  border: 1px dashed rgba(255,255,255,.22);
+  background: rgba(0,0,0,.2);
+  text-align: center;
+  color: rgba(255,255,255,.52);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: .18s;
+}
+.cdrop:hover { border-color: rgba(255,255,255,.4); color: rgba(255,255,255,.8); }
+.cdrop.over { border-color: #ffb3e6; background: rgba(255,140,215,.13); color: #fff; }
+.cdrop.has { border-style: solid; border-color: rgba(255,170,235,.5); color: #ffd6f0; }
+
+.cmeta {
+  min-height: 16px;
+  margin-top: 10px;
+  font-size: 11.5px;
+  color: rgba(255,255,255,.5);
+}
+.cmeta.warn { color: #ffc2c2; }
+
+.custom-card .btn { margin-top: 6px; }
+.custom-card .btn-ghost { margin-top: 8px; }
+
+@media (max-width: 720px) {
+  .custom-card { padding: 26px 20px 20px; }
+  .cbody { grid-template-columns: 1fr; gap: 16px; }
+  #cPrev { width: 158px; height: 158px; }
 }
