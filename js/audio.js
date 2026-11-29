@@ -174,10 +174,52 @@ const Sfx = {
   // 按音色分发：前三个是原来的合成/旧样本，其余是网上取的实录
   popForSound(key, streak) {
     if (key === 'none') return;          // 用户选了静音
+    if (key === 'leaf') return this.packs.leaf ? this.playPack('leaf', streak) : this.popLeaf(streak);
     if (key === 'slime') return this.popSlime(streak);
     if (key === 'crispy') return this.popCrispy(streak);
     if (key === 'pop' || key === 'balloon' || !key) return this.pop(streak);
     return this.playPack(key, streak);
+  },
+
+  // 干叶压碎：更强的宽频瞬态 + 十余次错开的细脆裂，避免只有轻微沙沙声。
+  leafBufs: null,
+  popLeaf(streak = 0) {
+    if (!this.on) return;
+    this.init();
+    if (!this.ctx) return;
+    const n = this.slot('leaf');
+    if (n < 0) return;
+    const sr = this.ctx.sampleRate;
+    if (!this.leafBufs) {
+      this.leafBufs = Array.from({ length: 4 }, () => {
+        const buf = this.ctx.createBuffer(1, Math.floor(sr * .32), sr);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) {
+          const t = i / sr;
+          data[i] = (Math.random() * 2 - 1) * .2 * Math.exp(-t * 14) * Math.min(1, t * 700);
+        }
+        // 叶脉连续断开，第一下的瞬态最强，后面的细碎声逐渐散开。
+        for (let k = 0; k < 14; k++) {
+          const at = Math.floor(sr * (k === 0 ? 0 : .008 + k * .014 + Math.random() * .008));
+          const duration = .014 + Math.random() * .023;
+          const amp = k === 0 ? 1.05 : .75 * (1 - k / 19);
+          for (let j = 0; j < duration * sr && at + j < data.length; j++) {
+            const envelope = Math.exp(-j / (sr * duration * .2));
+            data[at + j] += (Math.random() * 2 - 1) * envelope * amp;
+          }
+        }
+        return buf;
+      });
+    }
+    const t = this.ctx.currentTime + this.offAt(n);
+    const src = this.ctx.createBufferSource();
+    src.buffer = U.pick(this.leafBufs); src.playbackRate.value = U.rand(.97,1.08);
+    const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 750; hp.Q.value = .65;
+    const crisp = this.ctx.createBiquadFilter(); crisp.type = 'highshelf'; crisp.frequency.value = 3100; crisp.gain.value = 6;
+    const g = this.ctx.createGain(); g.gain.value = 1.05 * this.offGain(n) * Math.min(1.15,1 + streak * .01);
+    src.connect(hp).connect(crisp).connect(g).connect(this.master);
+    src.onended = () => { src.disconnect(); hp.disconnect(); crisp.disconnect(); g.disconnect(); };
+    src.start(t);
   },
 
   // 实录音效：随机取一段，播放速度轻微跑偏，避免连点时听着是同一段
@@ -204,7 +246,7 @@ const Sfx = {
       s.start(at);
     };
 
-    play(t, 0.66 * vol, U.rand(0.95, 1.06));
+    play(t, (key === 'leaf' ? 0.95 : 0.66) * vol, U.rand(0.95, 1.06));
     // 连击高了再叠一层错开的，像一次捏碎好几片
     if (streak >= 6) play(t + U.rand(0.03, 0.08), 0.38 * vol, U.rand(0.9, 0.97));
   },

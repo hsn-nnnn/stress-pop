@@ -9,6 +9,9 @@
     score: document.getElementById('score'),
     start: document.getElementById('startScreen'),
     end: document.getElementById('endScreen'),
+    pause: document.getElementById('pauseScreen'),
+    quitConfirm: document.getElementById('quitConfirm'),
+    settings: document.getElementById('styleScreen'),
     finalScore: document.getElementById('finalScore'),
     finalPops: document.getElementById('finalPops'),
     finalCombo: document.getElementById('finalCombo'),
@@ -20,6 +23,7 @@
   };
 
   let W = 0, H = 0, DPR = 1;
+  let roundUsesHands = false;
   let bgGrad = null, topGrad = null, bgCache = null;
 
   const fx = new Effects();
@@ -27,7 +31,7 @@
   const dust = [];
 
   const G = {
-    phase: 'idle',        // idle | count | play | over
+    phase: 'idle',        // idle | count | play | paused | over
     score: 0,
     pops: 0,
     combo: 0,
@@ -40,6 +44,16 @@
     target: 12,
     elapsed: 0
   };
+  let pendingSpawns = [];
+
+  function showOverlay(node, show = true) {
+    if (!show && node.contains(document.activeElement)) document.activeElement.blur();
+    node.classList.toggle('show', show);
+    node.setAttribute('aria-hidden', String(!show));
+    node.inert = !show;
+    if (show) node.querySelector('.panel-body')?.scrollTo(0, 0);
+    if (show) requestAnimationFrame(() => node.querySelector('button, input')?.focus({ preventScroll: true }));
+  }
 
   const BEST_KEY = 'stresspop.best';
   const getBest = () => { try { return +localStorage.getItem(BEST_KEY) || 0; } catch (e) { return 0; } };
@@ -59,6 +73,32 @@
     if (m && MODES[m]) MODE = m;
   } catch (e) { /* 隐私模式读不到就算了 */ }
 
+  const BACKGROUNDS = [
+    { key: 'purple', name: '奶芋紫', colors: ['#8554b5','#683d9a','#422361','#26143c'] },
+    { key: 'pink', name: '樱花粉', colors: ['#cb82aa','#ac618e','#773f6c','#422440'] },
+    { key: 'mint', name: '薄荷绿', colors: ['#77ac9b','#508f85','#305e60','#193c42'] },
+    { key: 'sky', name: '晴空蓝', colors: ['#6b9fcb','#497ba9','#2b4d7a','#182f50'] },
+    { key: 'peach', name: '蜜桃橙', colors: ['#d7a080','#b87d6b','#815460','#4c3448'] },
+    { key: 'night', name: '星夜蓝', colors: ['#6e6cb4','#514e91','#343264','#1d1b3c'] }
+  ];
+  let backgroundKey = 'purple';
+  try { const saved = localStorage.getItem('stresspop.background'); if (BACKGROUNDS.some(b => b.key === saved)) backgroundKey = saved; } catch (e) {}
+
+  function bakeBackground() {
+    const palette = BACKGROUNDS.find(b => b.key === backgroundKey).colors;
+    bgGrad = ctx.createRadialGradient(W * .5, H * .36, 0, W * .5, H * .5, Math.max(W, H) * .72);
+    [0,.42,.78,1].forEach((stop, i) => bgGrad.addColorStop(stop, palette[i]));
+    topGrad = ctx.createLinearGradient(0, 0, 0, H * .42);
+    topGrad.addColorStop(0, 'rgba(255,255,255,.07)');
+    topGrad.addColorStop(1, 'rgba(255,255,255,0)');
+    if (!bgCache) bgCache = document.createElement('canvas');
+    bgCache.width = Math.round(W * DPR); bgCache.height = Math.round(H * DPR);
+    const bc = bgCache.getContext('2d'); bc.setTransform(DPR,0,0,DPR,0,0);
+    bc.fillStyle = bgGrad; bc.fillRect(0,0,W,H);
+    bc.fillStyle = topGrad; bc.fillRect(0,0,W,H * .42);
+    document.body.dataset.background = backgroundKey;
+  }
+
   // ---------- 尺寸 ----------
   function resize() {
     DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -70,27 +110,7 @@
     cvs.style.height = H + 'px';
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
-    bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.36, 0, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
-    bgGrad.addColorStop(0, '#6b39b8');
-    bgGrad.addColorStop(0.42, '#532a95');
-    bgGrad.addColorStop(0.78, '#331259');
-    bgGrad.addColorStop(1, '#190829');
-
-    // 顶部柔光只建一次
-    topGrad = ctx.createLinearGradient(0, 0, 0, H * 0.42);
-    topGrad.addColorStop(0, 'rgba(255,255,255,.07)');
-    topGrad.addColorStop(1, 'rgba(255,255,255,0)');
-
-    // 静态背景烘焙成一张图，每帧只贴一次，省掉两次全屏填充
-    if (!bgCache) { bgCache = document.createElement('canvas'); }
-    bgCache.width = Math.round(W * DPR);
-    bgCache.height = Math.round(H * DPR);
-    const bc = bgCache.getContext('2d');
-    bc.setTransform(DPR, 0, 0, DPR, 0, 0);
-    bc.fillStyle = bgGrad;
-    bc.fillRect(0, 0, W, H);
-    bc.fillStyle = topGrad;
-    bc.fillRect(0, 0, W, H * 0.42);
+    bakeBackground();
 
     Blob.DPR = DPR;
     G.target = U.clamp(Math.round((W * H) / 56000), 12, 23);
@@ -221,7 +241,7 @@
     const R = b.r * b.scale;
     const C = Blob.CUSTOM;
 
-    if (b.style === 'photo' && C) {
+    if (MODE === 'custom' && C) {
       // 自定义图片：按用户选的那个「捏爆的样子」收场
       const col = C.avg || b.color;
       const kind = C.fx || 'burst';
@@ -266,14 +286,7 @@
     G.shake = Math.min(6, G.shake + (G.combo > 6 ? 2.2 : 1) * kick);
 
     // 补一颗：一半从屏幕外飘进来，一半直接在场上冒出来，避免中间被清空
-    setTimeout(() => {
-      if (G.phase !== 'play') return;
-      // 已经满了就不再堆，否则一路连捏会让球越积越多、挤成一团
-      let alive = 0;
-      for (const o of balls) if (o.state === 'alive') alive++;
-      if (alive >= G.target) return;
-      balls.push(Math.random() < 0.65 ? spawnInside() : makeBall());
-    }, U.rand(25, 80));
+    pendingSpawns.push(U.rand(25, 80) / 1000);
 
     updateHud();
   }
@@ -397,7 +410,7 @@
     document.body.dataset.mode = m;
     if (modePick) {
       for (const btn of modePick.querySelectorAll('button')) {
-        btn.classList.toggle('on', btn.dataset.modePick === m);
+        btn.classList.toggle('on', btn.dataset.modePick === m || (btn.id === 'customCard' && m === 'custom'));
       }
     }
     if (modeNow) modeNow.textContent = MODES[m].name;
@@ -433,18 +446,18 @@
     Custom.open(startCustom, cancelCustom);
   }
 
-  async function startCustom() {
+  async function startCustom(options = {}) {
     Custom.close();
     MODE = 'custom';
     try { localStorage.setItem(MODE_KEY, 'custom'); } catch (e) { /* 隐私模式 */ }
     document.body.dataset.mode = 'custom';
-    if (modePick) for (const btn of modePick.querySelectorAll('button')) btn.classList.remove('on');
+    if (modePick) for (const btn of modePick.querySelectorAll('button')) btn.classList.toggle('on', btn.id === 'customCard');
     if (modeNow) modeNow.textContent = '自定义';
     if (hintHand) hintHand.textContent = MODES.custom.hint;
     if (hintMouse) hintMouse.textContent = MODES.custom.mouse;
 
     // 摄像头还没开就先申请，别一声不响直接进鼠标模式
-    if (hasHand() && !Hand.live && !camBusy
+    if (!options.mouse && hasHand() && !Hand.live && !camBusy
       && el.startBtn.dataset.mode !== 'mouse'
       && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
       camBusy = true;
@@ -468,7 +481,7 @@
         if (Hand.toast) Hand.toast(Hand.error + ' · 这一局先用鼠标');
       }
     }
-    startGame();
+    startGame(options.mouse);
   }
 
   // 关掉面板回首页：背景里的球要退回原来的材质
@@ -488,9 +501,12 @@
   });
 
   // ---------- 流程 ----------
-  function startGame() {
+  function startGame(mouseOnly = false) {
     Sfx.init(); Sfx.resume();
+    roundUsesHands = !mouseOnly && !!(window.Hand && Hand.live);
     G.phase = 'count';
+    pendingSpawns = [];
+    showOverlay(el.pause, false); showOverlay(el.quitConfirm, false); showOverlay(el.settings, false);
     G.score = 0; G.pops = 0; G.combo = 0; G.maxCombo = 0;
     G.time = 30; G.countdown = 3; G.countTick = 0;
     G.lastPopAt = -99;
@@ -499,10 +515,10 @@
     strokes.clear();
     for (let i = 0; i < G.target; i++) balls.push(spawnInside());
     updateHud();
-    el.start.classList.remove('show');
-    el.end.classList.remove('show');
+    showOverlay(el.start, false);
+    showOverlay(el.end, false);
     document.body.classList.add('playing');
-    document.body.classList.toggle('hand-mode', !!(window.Hand && Hand.live));
+    document.body.classList.toggle('hand-mode', roundUsesHands);
     Sfx.tick(true);
   }
 
@@ -518,7 +534,8 @@
     el.bestEnd.textContent = U.fmt(best);
     el.bestStart.textContent = U.fmt(best);
     if (modeNow) modeNow.textContent = MODES[MODE].name;
-    el.end.classList.add('show');
+    showOverlay(el.end);
+    showOverlay(el.pause, false);
   }
 
   // 从结算页回到模式选择
@@ -526,8 +543,8 @@
   if (backBtn) {
     backBtn.addEventListener('click', () => {
       G.phase = 'idle';
-      el.end.classList.remove('show');
-      el.start.classList.add('show');
+      showOverlay(el.end, false);
+      showOverlay(el.start);
     });
   }
 
@@ -535,11 +552,15 @@
   function quitToHome() {
     if (G.phase === 'idle') return;
     G.phase = 'idle';
+    pendingSpawns = [];
+    showOverlay(el.settings, false);
     G.combo = 0;
     strokes.clear();
     document.body.classList.remove('playing');
-    el.end.classList.remove('show');
-    el.start.classList.add('show');
+    showOverlay(el.end, false);
+    showOverlay(el.pause, false);
+    showOverlay(el.quitConfirm, false);
+    showOverlay(el.start);
 
     fx.fans.length = 0; fx.splats.length = 0; fx.sparks.length = 0; fx.texts.length = 0;
     fx.cracks.length = 0; fx.shards.length = 0; fx.goo.length = 0;
@@ -556,8 +577,131 @@
     updateHud();
   }
 
-  const quitBtn = document.getElementById('quit');
-  if (quitBtn) quitBtn.addEventListener('click', quitToHome);
+  // 所有模式共用同一套暂停/设置流程，不重开本局。
+  let pausedFrom = 'play';
+  let settingsDraft = null;
+  let settingsOriginalBg = backgroundKey;
+  let settingsFromPause = false;
+  let quitFromPause = false;
+
+  function pauseRound() {
+    if (G.phase !== 'play' && G.phase !== 'count' && G.phase !== 'paused') return false;
+    if (G.phase !== 'paused') pausedFrom = G.phase;
+    G.phase = 'paused';
+    strokes.clear();
+    return true;
+  }
+
+  function resumeRound() {
+    showOverlay(el.pause, false);
+    showOverlay(el.quitConfirm, false);
+    showOverlay(el.settings, false);
+    if (G.phase !== 'paused') return;
+    strokes.clear();
+    G.phase = pausedFrom;
+    document.getElementById('pauseGame').focus({ preventScroll: true });
+  }
+
+  function openPause() {
+    if (pauseRound()) showOverlay(el.pause);
+  }
+
+  function openQuitConfirm() {
+    quitFromPause = el.pause.classList.contains('show');
+    if (!pauseRound()) return;
+    showOverlay(el.pause, false);
+    showOverlay(el.quitConfirm);
+  }
+
+  function cancelQuit() {
+    showOverlay(el.quitConfirm, false);
+    if (quitFromPause) showOverlay(el.pause);
+    else resumeRound();
+  }
+
+  const bgOptions = document.getElementById('bgOptions');
+  const effectOptions = document.getElementById('styleFx');
+  const soundOptions = document.getElementById('styleSounds');
+  const effectIcons = { burst:'✦', squash:'▰', crack:'◇', melt:'◒', crumple:'✿' };
+  for (const bg of BACKGROUNDS) {
+    const button = document.createElement('button');
+    button.className = 'bg-option'; button.dataset.bg = bg.key;
+    const swatch = document.createElement('span'); swatch.className = 'swatch';
+    swatch.style.background = 'linear-gradient(140deg,' + bg.colors[0] + ',' + bg.colors[2] + ')';
+    button.append(swatch, document.createTextNode(bg.name));
+    bgOptions.append(button);
+  }
+  for (const effect of Custom.effects) {
+    const button = document.createElement('button');
+    button.className = 'option-btn'; button.dataset.fx = effect.key;
+    const icon = document.createElement('span'); icon.className = 'effect-icon';
+    icon.setAttribute('aria-hidden','true'); icon.textContent = effectIcons[effect.key];
+    button.append(icon,document.createTextNode(effect.name)); effectOptions.append(button);
+  }
+  for (const sound of Custom.sounds) {
+    const button = document.createElement('button');
+    button.className = 'option-btn'; button.dataset.sound = sound.key; button.textContent = sound.name;
+    soundOptions.append(button);
+  }
+  function syncStyleChoices() {
+    for (const button of bgOptions.children) button.setAttribute('aria-pressed',String(button.dataset.bg === settingsDraft.background));
+    for (const button of effectOptions.children) button.setAttribute('aria-pressed',String(button.dataset.fx === settingsDraft.fx));
+    for (const button of soundOptions.children) button.setAttribute('aria-pressed',String(button.dataset.sound === settingsDraft.sound));
+    const bg = BACKGROUNDS.find(b => b.key === settingsDraft.background).name;
+    const sound = Custom.sounds.find(s => s.key === settingsDraft.sound).name;
+    const effect = Custom.effects.find(f => f.key === settingsDraft.fx).name;
+    document.getElementById('styleSummary').textContent = MODE === 'custom' ? bg + ' · ' + effect + ' · ' + sound : '当前背景：' + bg;
+  }
+  function openStyleSettings() {
+    settingsFromPause = G.phase === 'paused';
+    if (!pauseRound()) return;
+    settingsOriginalBg = backgroundKey;
+    settingsDraft = { background: backgroundKey, fx: Custom.get().fx, sound: Custom.get().sound };
+    document.getElementById('customStyleOptions').hidden = MODE !== 'custom';
+    document.getElementById('styleModeLabel').textContent = MODES[MODE].name + ' · 随心搭配';
+    showOverlay(el.pause, false);
+    syncStyleChoices();
+    showOverlay(el.settings);
+  }
+  function closeStyleSettings(apply) {
+    if (!settingsDraft) return;
+    if (apply) {
+      backgroundKey = settingsDraft.background;
+      try { localStorage.setItem('stresspop.background',backgroundKey); } catch (e) {}
+      if (MODE === 'custom') Custom.update({fx:settingsDraft.fx,sound:settingsDraft.sound});
+    } else {
+      backgroundKey = settingsOriginalBg;
+    }
+    bakeBackground();
+    settingsDraft = null;
+    showOverlay(el.settings, false);
+    if (apply || !settingsFromPause) resumeRound();
+    else showOverlay(el.pause);
+  }
+  bgOptions.addEventListener('click', e => {
+    const button = e.target.closest('button[data-bg]'); if (!button || !settingsDraft) return;
+    backgroundKey = settingsDraft.background = button.dataset.bg;
+    bakeBackground(); syncStyleChoices();
+  });
+  effectOptions.addEventListener('click', e => {
+    const button = e.target.closest('button[data-fx]'); if (!button || !settingsDraft) return;
+    settingsDraft.fx = button.dataset.fx; syncStyleChoices();
+  });
+  soundOptions.addEventListener('click', e => {
+    const button = e.target.closest('button[data-sound]'); if (!button || !settingsDraft) return;
+    settingsDraft.sound = button.dataset.sound; syncStyleChoices(); Sfx.preview(button.dataset.sound);
+  });
+  document.getElementById('changeStyle').addEventListener('click',openStyleSettings);
+  document.getElementById('pauseStyleBtn').addEventListener('click',openStyleSettings);
+  document.getElementById('pauseGame').addEventListener('click',openPause);
+  document.getElementById('resumeBtn').addEventListener('click',resumeRound);
+  document.getElementById('quit').addEventListener('click',openQuitConfirm);
+  document.getElementById('pauseQuitBtn').addEventListener('click',openQuitConfirm);
+  document.getElementById('stayBtn').addEventListener('click',cancelQuit);
+  document.getElementById('confirmQuitBtn').addEventListener('click',quitToHome);
+  document.getElementById('styleApply').addEventListener('click',() => closeStyleSettings(true));
+  document.getElementById('styleCancel').addEventListener('click',() => closeStyleSettings(false));
+  document.getElementById('styleClose').addEventListener('click',() => closeStyleSettings(false));
 
   const camHint = document.getElementById('camHint');
   let camBusy = false;
@@ -599,9 +743,9 @@
     if (el.startBtn.dataset.mode === 'mouse') startGame();
     else startWithHands();
   });
-  el.againBtn.addEventListener('click', startGame);
+  el.againBtn.addEventListener('click', () => startGame(!roundUsesHands));
   const mouseBtn = document.getElementById('mouseBtn');
-  mouseBtn.addEventListener('click', startGame);
+  mouseBtn.addEventListener('click', () => startGame(true));
 
   // 手靠近球时，骨架和光标变金色
   if (hasHand()) {
@@ -620,21 +764,28 @@
   });
 
   window.addEventListener('keydown', e => {
-    if (e.code === 'Escape') {
-      // 自定义面板开着时，Esc 只关面板，别把整局也退掉
-      const cs = document.getElementById('customScreen');
-      if (cs && cs.classList.contains('show')) { e.preventDefault(); cancelCustom(); return; }
-      e.preventDefault(); quitToHome(); return;
-    }
-    if (e.code === 'Space' && (G.phase === 'idle' || G.phase === 'over')) {
-      e.preventDefault();
-      // 首页按空格跟点那颗大按钮走同一条路：没摄像头就先去申请
-      if (G.phase === 'idle') {
-        if (el.startBtn.dataset.mode === 'mouse') startGame();
-        else startWithHands();
-      } else {
-        startGame();
+    const modal = [...document.querySelectorAll('.overlay.show')].pop();
+    if (e.code === 'Tab' && modal) {
+      const focusable = [...modal.querySelectorAll('button,input,[tabindex="0"]')].filter(n => !n.disabled && n.getClientRects().length);
+      if (focusable.length) {
+        const first = focusable[0], last = focusable[focusable.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
       }
+    }
+    if (e.code === 'Escape') {
+      e.preventDefault();
+      if (el.settings.classList.contains('show')) { closeStyleSettings(false); return; }
+      if (document.getElementById('customScreen').classList.contains('show')) { cancelCustom(); return; }
+      if (el.quitConfirm.classList.contains('show')) { cancelQuit(); return; }
+      if (el.pause.classList.contains('show')) { resumeRound(); return; }
+      if (G.phase === 'play' || G.phase === 'count') openPause();
+      return;
+    }
+    if (e.code === 'Space' && !e.target.closest('button,input,[role="button"]') && (G.phase === 'idle' || G.phase === 'over') && !document.getElementById('customScreen').classList.contains('show')) {
+      e.preventDefault();
+      if (G.phase === 'idle' && el.startBtn.dataset.mode !== 'mouse') startWithHands();
+      else startGame();
     }
   });
 
@@ -673,7 +824,7 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.globalAlpha = alpha;
-    ctx.font = `900 ${Math.round(Math.min(W, H) * 0.34)}px "Segoe UI","Microsoft YaHei",sans-serif`;
+    ctx.font = `400 ${Math.round(Math.min(W, H) * 0.34)}px PopHappy,"Microsoft YaHei",sans-serif`;
     ctx.shadowColor = 'rgba(255,140,230,.75)';
     ctx.shadowBlur = 46;
     ctx.fillStyle = '#ffffff';
@@ -685,7 +836,7 @@
   function frame(now) {
     const dt = Math.min(0.05, (now - prev) / 1000);
     prev = now;
-    G.elapsed += dt;
+    if (G.phase !== 'paused') G.elapsed += dt;
 
     // 计时
     if (G.phase === 'count') {
@@ -702,38 +853,47 @@
       if (Math.floor(G.time) !== Math.floor(G.time + dt)) updateHud();
     }
 
+    if (G.phase === 'play') {
+      pendingSpawns = pendingSpawns.map(delay => delay - dt).filter(delay => {
+        if (delay > 0) return true;
+        if (balls.filter(b => b.state === 'alive').length < G.target) balls.push(Math.random() < .65 ? spawnInside() : makeBall());
+        return false;
+      });
+    }
+
     // 连击衰减
     if (G.phase === 'play' && G.elapsed - G.lastPopAt > 1.1 && G.combo > 0) {
       G.combo = 0;
       updateHud();
     }
 
-    applyHands(now);
+    if (G.phase !== 'paused' && roundUsesHands) applyHands(now);
 
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    drawBg(dt);
+    const sceneDt = G.phase === 'paused' ? 0 : dt;
+    drawBg(sceneDt);
 
     // 抖屏
-    G.shake *= Math.pow(0.001, dt);
-    const sx = G.shake > 0.05 ? U.rand(-G.shake, G.shake) : 0;
-    const sy = G.shake > 0.05 ? U.rand(-G.shake, G.shake) : 0;
+    G.shake *= Math.pow(0.001, sceneDt);
+    const sx = G.phase !== 'paused' && G.shake > 0.05 ? U.rand(-G.shake, G.shake) : 0;
+    const sy = G.phase !== 'paused' && G.shake > 0.05 ? U.rand(-G.shake, G.shake) : 0;
     ctx.save();
     ctx.translate(sx, sy);
 
     for (let i = balls.length - 1; i >= 0; i--) {
       const b = balls[i];
-      b.update(dt, W, H);
+      if (G.phase !== 'paused') b.update(dt, W, H);
       if (b.dead) { balls.splice(i, 1); continue; }
       b.draw(ctx);
     }
-    separateBalls();
-    fx.update(dt);
+    if (G.phase !== 'paused') separateBalls();
+    fx.update(sceneDt);
     fx.draw(ctx);
 
     ctx.restore();
 
     // 手部骨架画在抖屏之外，保持稳定
-    if (window.Hand && Hand.live) {
+    if (roundUsesHands && window.Hand && Hand.live) {
       Hand.draw(ctx);
       drawCamPreview();
     } else if (window.Hand && Hand.lost) {
@@ -747,6 +907,8 @@
   }
 
   window.addEventListener('resize', resize);
+  for (const node of document.querySelectorAll('.overlay')) { node.inert = !node.classList.contains('show'); node.setAttribute('aria-hidden', String(node.inert)); }
+  document.fonts.ready.then(() => { for (const b of balls) b.bake(); });
   resize();
   if (window.Custom) Custom.boot();   // 先恢复上次的自定义配置，再造球
   setMode(MODE);

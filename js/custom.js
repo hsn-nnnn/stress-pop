@@ -11,6 +11,7 @@
     { key: 'water', name: '水花', tag: '噗通' },
     { key: 'pop', name: '清脆啵', tag: '气球' },
     { key: 'crispy', name: '裂脆壳', tag: '咔' },
+    { key: 'leaf', name: '落叶', tag: '脆响' },
     { key: 'none', name: '静音', tag: '不响' }
   ];
 
@@ -152,25 +153,18 @@
   }
 
   // ---------- 预览 ----------
-  // 首页第四张卡的小图标：写字的显示第一个字，传图的显示那张图
+  // 首页第四张卡始终使用固定的彩色自定义图标；用户内容只影响游戏捏捏本身。
   function paintCard() {
     const ic = document.querySelector('#customCard .mb-custom');
     if (!ic) return;
-    const t = (S.text || '').trim();
     ic.classList.remove('has-img', 'has-char');
     ic.style.backgroundImage = '';
     ic.removeAttribute('data-char');
-    if (S.kind === 'image' && imgData) {
-      ic.classList.add('has-img');
-      ic.style.backgroundImage = 'url(' + imgData + ')';
-    } else if (S.kind === 'text' && t) {
-      ic.classList.add('has-char');
-      ic.setAttribute('data-char', Array.from(t)[0]);
-    }
   }
 
   function render() {
     if (!el) return;
+    el.clearImage.hidden = !photoCv;
     applyToBlob();
     paintCard();
     if (el.prevTip) {
@@ -253,6 +247,7 @@
       drop: document.getElementById('cDrop'),
       dropText: document.getElementById('cDropText'),
       file: document.getElementById('cFile'),
+      clearImage: document.getElementById('cClearImage'),
       hint: document.getElementById('cHint'),
       startBtn: document.getElementById('cStart'),
       backBtn: document.getElementById('cBack'),
@@ -315,7 +310,7 @@
       if (f) readFile(f);
     });
 
-    el.startBtn.addEventListener('click', () => {
+    const start = (mouse = false) => {
       if (S.kind === 'text' && !S.text.trim()) {
         el.input.focus();
         el.hint.textContent = '先写点什么';
@@ -329,10 +324,19 @@
       }
       applyToBlob();
       save();
-      if (onStart) onStart();
-    });
+      if (onStart) onStart({ mouse });
+    };
+    el.startBtn.addEventListener('click', () => start(false));
+    document.getElementById('cMouse').addEventListener('click', () => start(true));
 
     const close = () => { if (onCancel) onCancel(); };
+    el.clearImage.addEventListener('click', () => {
+      photoCv = null; imgData = ''; avgColor = '#ff8ad4';
+      el.file.value = '';
+      el.drop.classList.remove('has');
+      el.dropText.textContent = '点这里选图，或把图片拖进来';
+      applyToBlob(); save(); render();
+    });
     el.backBtn.addEventListener('click', close);
     if (el.closeBtn) el.closeBtn.addEventListener('click', close);
     el.screen.addEventListener('keydown', e => {
@@ -343,7 +347,15 @@
   // ---------- 对外 ----------
   window.Custom = {
     sounds: SOUNDS,
+    effects: FXS,
     state: S,
+    update(options) {
+      if (SOUNDS.some(s => s.key === options.sound)) S.sound = options.sound;
+      if (FXS.some(f => f.key === options.fx)) S.fx = options.fx;
+      applyToBlob();
+      save();
+      if (el) render();
+    },
     // 页面启动时恢复上次的自定义，首页第四张卡上的小图也能对上
     boot() {
       load();
@@ -362,6 +374,9 @@
       Sfx.resume();
       el.screen.classList.add('show');
       el.screen.setAttribute('aria-hidden', 'false');
+      el.screen.inert = false;
+      document.getElementById('startScreen').inert = true;
+      requestAnimationFrame(() => el.closeBtn?.focus({ preventScroll: true }));
       el.hint.textContent = '';
       el.hint.classList.remove('warn');
       // 摄像头没开的话，按钮先说清楚：点下去会先要摄像头
@@ -373,6 +388,10 @@
       if (el && el.screen) {
         el.screen.classList.remove('show');
         el.screen.setAttribute('aria-hidden', 'true');
+        el.screen.inert = true;
+        const home = document.getElementById('startScreen');
+        home.inert = !home.classList.contains('show');
+        if (!home.inert) document.getElementById('customCard').focus({ preventScroll: true });
       }
     },
     get() { return S; }

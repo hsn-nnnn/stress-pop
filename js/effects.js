@@ -616,7 +616,7 @@ class Effects {
       const a = p < 0.15 ? p / 0.15 : 1 - (p - 0.15) / 0.85;
       const scale = 1 + (1 - Math.min(1, p * 4)) * 0.35;
       ctx.globalAlpha = a;
-      ctx.font = `800 ${Math.round(22 * scale)}px "Segoe UI","Microsoft YaHei",sans-serif`;
+      ctx.font = `800 ${Math.round(22 * scale)}px PopHappy,"Microsoft YaHei",sans-serif`;
       ctx.fillStyle = t.color;
       ctx.shadowColor = 'rgba(0,0,0,.45)';
       ctx.shadowBlur = 10;

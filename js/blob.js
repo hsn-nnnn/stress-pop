@@ -841,7 +841,7 @@ class Blob {
     c.save();
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.font = `900 ${size.toFixed(1)}px "PingFang SC","Microsoft YaHei","Segoe UI",sans-serif`;
+    c.font = `900 ${size.toFixed(1)}px PopHappy,"Microsoft YaHei",sans-serif`;
     c.lineJoin = 'round';
     c.miterLimit = 2;
     for (let i = 0; i < lines.length; i++) {

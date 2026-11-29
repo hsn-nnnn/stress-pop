@@ -2,163 +2,125 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#2a1140">
-<title>捏爆压力 · Stress Pop</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#543180">
+<title>捏爆压力 · 快乐解压</title>
+<link rel="preload" href="assets/fonts/ZCOOLKuaiLe-Regular.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="game"></canvas>
-
-<!-- 顶部 HUD -->
-<div id="hud">
-  <div class="group">
-    <div class="chip"><i class="dot"></i><span>STREAK</span></div>
-    <div class="value" id="combo">0</div>
-  </div>
-
-  <div class="group mid">
-    <div class="chip">
-      <svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" stroke-width="2.4">
-        <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
-      </svg>
-      <span>TIME REMAINING</span>
-    </div>
-    <div class="value" id="time">0:30</div>
-  </div>
-
-  <div class="group right">
-    <div class="chip"><span>STRESS RELIEF</span></div>
-    <div class="value big" id="score">0</div>
-  </div>
+<canvas id="game" aria-label="捏捏游戏区域"></canvas>
+<div id="hud" aria-label="本局成绩">
+  <div class="group"><div class="chip"><i class="dot"></i>连击</div><div class="value" id="combo">0</div></div>
+  <div class="group mid"><div class="chip">剩余时间</div><div class="value" id="time">0:30</div></div>
+  <div class="group right"><div class="chip">解压得分</div><div class="value big" id="score">0</div></div>
 </div>
-
-<!-- 底部提示 -->
+<div id="gameActions" aria-label="游戏控制">
+  <button id="changeStyle" class="game-action"><span class="action-icon" aria-hidden="true">✿</span>更换样式</button>
+  <button id="pauseGame" class="game-action"><span class="action-icon" aria-hidden="true">Ⅱ</span>暂停游戏</button>
+  <button id="quit" class="game-action"><span class="action-icon" aria-hidden="true">↩</span>退出游戏</button>
+</div>
 <div id="foot">
   <span class="hint hint-hand">张开手掌再握紧 · 捏爆</span>
   <span class="hint hint-mouse">按住并拖动 · 捏爆压力</span>
   <span id="camStatus" data-state="search">把手放进画面</span>
 </div>
-<!-- 摄像头小窗 -->
 <canvas id="camPreview" width="336" height="252"></canvas>
-
-<button id="sound" title="音效开关">
-  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
-    <path d="M4 9v6h3l5 4V5L7 9H4z"/><path class="w1" d="M16 9a4 4 0 010 6"/><path class="w2" d="M19 6.5a8 8 0 010 11"/>
-  </svg>
+<button id="sound" title="音效开关" aria-label="音效开关">
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h3l5 4V5L7 9H4z"/><path class="w1" d="M16 9a4 4 0 010 6"/><path class="w2" d="M19 6.5a8 8 0 010 11"/></svg>
 </button>
 
-<!-- 中途退出，回主页 -->
-<button id="quit" title="退出本局，回到主页（Esc）" aria-label="退出本局">
-  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M13 4H6v16h7"/><path d="M17 12H9.5"/><path d="M12.5 8.5L9 12l3.5 3.5"/>
-  </svg>
-</button>
-
-<!-- 开始 / 结束遮罩 -->
-<div class="overlay show" id="startScreen">
-  <div class="card">
-    <div class="kicker">VIBE CODING · MINI GAME</div>
-    <h1>捏爆压力</h1>
-    <p class="sub">挑一种手感，手伸到摄像头前张开再握紧 —— 隔空捏碎烦心事。</p>
-
-    <div class="modes" id="modePick">
-      <button class="mode-card on" data-mode-pick="balloon">
-        <span class="mb mb-balloon"></span>
-        <b>气球模式</b>
-      </button>
-      <button class="mode-card" data-mode-pick="slime">
-        <span class="mb mb-slime"></span>
-        <b>起泡胶模式</b>
-      </button>
-      <button class="mode-card" data-mode-pick="crispy">
-        <span class="mb mb-crispy"></span>
-        <b>脆皮捏捏模式</b>
-      </button>
-      <button class="mode-card" id="customCard">
-        <span class="mb mb-custom"></span>
-        <b>自定义模式</b>
-      </button>
+<div class="overlay show" id="startScreen" role="dialog" aria-modal="true" aria-labelledby="homeTitle">
+  <div class="card home-card">
+    <header class="panel-head"><div class="kicker">轻松捏捏 · 快乐解压</div><h1 id="homeTitle">捏爆压力</h1><span class="head-star" aria-hidden="true">✦</span></header>
+    <div class="panel-body">
+      <p class="sub">选一份软乎乎的快乐，把烦恼统统捏爆！</p>
+      <div class="modes" id="modePick">
+        <button class="mode-card on" data-mode-pick="balloon"><span class="mb mb-balloon"></span><b>气球模式</b><small>啵！烦恼飞走</small></button>
+        <button class="mode-card" data-mode-pick="slime"><span class="mb mb-slime"></span><b>起泡胶模式</b><small>软糯的一大捏</small></button>
+        <button class="mode-card" data-mode-pick="crispy"><span class="mb mb-crispy"></span><b>脆皮捏捏</b><small>咔嚓！超解压</small></button>
+        <button class="mode-card" id="customCard"><span class="mb mb-custom"></span><b>自定义模式</b><small>做你的专属捏捏</small></button>
+      </div>
+      <div class="start-actions"><button class="btn" id="startBtn">开启摄像头 · 开始</button><button class="btn-ghost" id="mouseBtn">只用鼠标玩</button></div>
+      <div class="meta" id="camHint">画面只在本机处理，不会上传</div>
+      <div class="meta">游戏中按 Esc 暂停 · 右上角可换样式</div>
+      <div class="best-badge">✦ 最佳成绩 <b id="bestStart">0</b></div>
     </div>
-
-    <button class="btn" id="startBtn">开启摄像头 · 开始</button>
-    <button class="btn-ghost" id="mouseBtn">只用鼠标玩</button>
-    <div class="meta" id="camHint">画面只在本机处理，不会上传</div>
-    <div class="meta">游戏中按 Esc 或点右下角按钮可退回这里</div>
-    <div class="meta">最佳成绩 <b id="bestStart">0</b></div>
   </div>
 </div>
 
-<div class="overlay" id="endScreen">
-  <div class="card">
-    <div class="kicker">TIME'S UP</div>
-    <h1>压力清空</h1>
-    <div class="result">
-      <div class="r-item"><span>本次得分</span><b id="finalScore">0</b></div>
-      <div class="r-item"><span>捏爆数量</span><b id="finalPops">0</b></div>
-      <div class="r-item"><span>最高连击</span><b id="finalCombo">0</b></div>
+<div class="overlay" id="endScreen" role="dialog" aria-modal="true" aria-labelledby="endTitle" aria-hidden="true">
+  <div class="card result-card">
+    <header class="panel-head"><div class="kicker">今天的烦恼，清空啦</div><h1 id="endTitle">压力清空</h1><span class="head-star" aria-hidden="true">✦</span></header>
+    <div class="panel-body">
+      <div class="reward-stars" aria-hidden="true">✦ ★ ✦</div>
+      <div class="result">
+        <div class="r-item"><span>本次得分</span><b id="finalScore">0</b></div>
+        <div class="r-item"><span>捏爆数量</span><b id="finalPops">0</b></div>
+        <div class="r-item"><span>最高连击</span><b id="finalCombo">0</b></div>
+      </div>
+      <button class="btn" id="againBtn">再来一局</button><button class="btn-ghost" id="backBtn">换个模式</button>
+      <div class="meta">本次玩法 <b id="modeNow">气球模式</b> · 最佳成绩 <b id="bestEnd">0</b></div>
     </div>
-    <button class="btn" id="againBtn">再来一局</button>
-    <button class="btn-ghost" id="backBtn">换个模式</button>
-    <div class="meta">本次玩法 <b id="modeNow">气球模式</b> · 最佳成绩 <b id="bestEnd">0</b></div>
   </div>
 </div>
 
-<!-- 自定义模式：配置面板 -->
-<div class="overlay" id="customScreen" aria-hidden="true">
+<div class="overlay" id="pauseScreen" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" aria-hidden="true">
+  <div class="card pause-card">
+    <header class="panel-head"><div class="kicker">时间已暂停 · 快乐不着急</div><h1 id="pauseTitle">休息一下</h1></header>
+    <div class="panel-body">
+      <div class="rest-mascot" aria-hidden="true"><span>ᵕ ᴗ ᵕ</span></div>
+      <p class="sub pause-copy">软乎乎的小伙伴正等着你。<br>歇一小会儿，再回来捏走烦恼吧！</p>
+      <button class="btn" id="resumeBtn">继续游戏</button><button class="btn-ghost" id="pauseStyleBtn">更换样式</button><button class="btn-text" id="pauseQuitBtn">退出游戏</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="quitConfirm" role="dialog" aria-modal="true" aria-labelledby="quitTitle" aria-hidden="true">
+  <div class="card pause-card">
+    <header class="panel-head"><div class="kicker">还有一点快乐，留给你</div><h1 id="quitTitle">要离开了吗？</h1></header>
+    <div class="panel-body">
+      <div class="rest-mascot sad" aria-hidden="true"><span>｡•́ ᴗ •̀｡</span></div>
+      <p class="sub pause-copy">捏捏们有点舍不得你……<br>退出后，本局进度不会保存。</p>
+      <button class="btn" id="stayBtn">留下继续玩</button><button class="btn-ghost" id="confirmQuitBtn">是的，退出本局</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay settings-overlay" id="styleScreen" role="dialog" aria-modal="true" aria-labelledby="styleTitle" aria-hidden="true">
+  <div class="card settings-card">
+    <header class="panel-head"><div class="kicker" id="styleModeLabel">给快乐换件新衣服</div><h1 id="styleTitle">更换样式</h1><button class="c-close" id="styleClose" aria-label="关闭样式设置">×</button></header>
+    <div class="panel-body">
+      <p class="settings-note">本局已暂停，分数和剩余时间会为你保留</p>
+      <section class="setting-section"><h2><span>01</span> 背景颜色</h2><div class="bg-options" id="bgOptions"></div></section>
+      <div id="customStyleOptions">
+        <section class="setting-section"><h2><span>02</span> 捏碎的效果</h2><div class="effect-options" id="styleFx"></div></section>
+        <section class="setting-section"><h2><span>03</span> 捏碎的声音 <small>点一下试听</small></h2><div class="sound-options" id="styleSounds"></div></section>
+      </div>
+      <div class="settings-summary" id="styleSummary" aria-live="polite"></div>
+      <div class="settings-actions"><button class="btn" id="styleApply">保存并继续</button><button class="btn-ghost" id="styleCancel">取消修改</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="customScreen" role="dialog" aria-modal="true" aria-labelledby="customTitle" aria-hidden="true">
   <div class="card custom-card">
-    <button class="c-close" id="cClose" aria-label="关闭">×</button>
-    <div class="kicker">MAKE YOUR OWN</div>
-    <h1 class="c-title">做一个自己的捏捏</h1>
-
-    <div class="ctabs" id="cTabs">
-      <button type="button" class="ctab on" data-kind="text">写点字</button>
-      <button type="button" class="ctab" data-kind="image">传张图</button>
-    </div>
-
-    <div class="cbody">
-      <div class="cprev">
-        <canvas id="cPrev" width="200" height="200"></canvas>
-        <div class="cprev-tip" id="cPrevTip">点一下试试声音</div>
-      </div>
-
-      <div class="cside">
-        <div class="cpane on" id="paneText">
-          <label class="clabel" for="cText">写点什么，最多 6 个字</label>
-          <input id="cText" class="cinput" maxlength="6" placeholder="比如：期末、KPI、我好烦" value="烦" autocomplete="off">
-          <div class="clabel">外面的材质</div>
-          <div class="cchips" id="cMaterial"></div>
+    <header class="panel-head"><div class="kicker">写上烦恼，或者放张图片</div><h1 id="customTitle">专属捏捏工坊</h1><button class="c-close" id="cClose" aria-label="关闭">×</button></header>
+    <div class="panel-body">
+      <div class="ctabs" id="cTabs"><button type="button" class="ctab on" data-kind="text">写点字</button><button type="button" class="ctab" data-kind="image">传张图</button></div>
+      <div class="cbody">
+        <div class="cprev"><canvas id="cPrev" width="200" height="200"></canvas><div class="cprev-tip" id="cPrevTip">点一下试试声音</div></div>
+        <div class="cside">
+          <div class="cpane on" id="paneText"><label class="clabel" for="cText">写点什么，最多 6 个字</label><input id="cText" class="cinput" maxlength="6" placeholder="比如：期末、KPI、我好烦" value="烦" autocomplete="off"><div class="clabel">外面的材质</div><div class="cchips" id="cMaterial"></div></div>
+          <div class="cpane" id="paneImage"><label class="clabel">传一张图，会裁成圆形</label><div class="cdrop" id="cDrop" role="button" tabindex="0"><input type="file" id="cFile" accept="image/*" hidden><span id="cDropText">点这里选图，或把图片拖进来</span></div><button type="button" id="cClearImage" class="btn-text" hidden>移除这张图片</button></div>
+          <div class="clabel">捏爆的样子</div><div class="cchips" id="cFx"></div>
+          <div class="clabel">捏起来的声音</div><div class="cchips cchips-sound" id="cSound"></div>
         </div>
-
-        <div class="cpane" id="paneImage">
-          <label class="clabel">传一张图，会裁成圆形</label>
-          <div class="cdrop" id="cDrop" role="button" tabindex="0">
-            <input type="file" id="cFile" accept="image/*" hidden>
-            <span id="cDropText">点这里选图，或把图片拖进来</span>
-          </div>
-          <div class="clabel">捏爆的样子</div>
-          <div class="cchips" id="cFx"></div>
-        </div>
-
-        <div class="clabel">捏起来的声音</div>
-        <div class="cchips cchips-sound" id="cSound"></div>
       </div>
+      <div class="cmeta" id="cHint" aria-live="polite"></div><button class="btn" id="cStart">制作成功 · 开始游戏</button><button class="btn-ghost" id="cMouse">只用鼠标玩</button><button class="btn-text" id="cBack">返回模式选择</button>
     </div>
-
-    <div class="cmeta" id="cHint"></div>
-    <button class="btn" id="cStart">制作成功 · 开始游戏</button>
-    <button class="btn-ghost" id="cBack">返回模式选择</button>
   </div>
 </div>
-
-<script src="js/utils.js"></script>
-<script src="js/slime-samples.js"></script>
-<script src="js/sfx-samples.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/blob.js"></script>
-<script src="js/effects.js"></script>
-<script src="js/custom.js"></script>
-<script src="js/hand.js"></script>
-<script src="js/game.js"></script>
+<script src="js/utils.js"></script><script src="js/slime-samples.js"></script><script src="js/sfx-samples.js"></script><script src="js/leaf-samples.js"></script><script src="js/audio.js"></script><script src="js/blob.js"></script><script src="js/effects.js"></script><script src="js/custom.js"></script><script src="js/hand.js"></script><script src="js/game.js"></script>
 </body>
 </html>
