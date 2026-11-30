@@ -103,24 +103,53 @@
   </div>
 </div>
 
-<div class="overlay" id="customScreen" role="dialog" aria-modal="true" aria-labelledby="customTitle" aria-hidden="true">
-  <div class="card custom-card">
-    <header class="panel-head"><div class="kicker">写上烦恼，或者放张图片</div><h1 id="customTitle">专属捏捏工坊</h1><button class="c-close" id="cClose" aria-label="关闭">×</button></header>
+<div class="overlay" id="customChoice" role="dialog" aria-modal="true" aria-labelledby="choiceTitle" aria-hidden="true">
+  <div class="card kind-card">
+    <header class="panel-head"><div class="kicker">专属捏捏 · 先选一种快乐</div><h1 id="choiceTitle">选择捏捏</h1><button class="c-close" id="cChoiceClose" aria-label="关闭自定义选择">×</button></header>
     <div class="panel-body">
-      <div class="ctabs" id="cTabs"><button type="button" class="ctab on" data-kind="text">写点字</button><button type="button" class="ctab" data-kind="image">传张图</button></div>
-      <div class="cbody">
-        <div class="cprev"><canvas id="cPrev" width="200" height="200"></canvas><div class="cprev-tip" id="cPrevTip">点一下试试声音</div></div>
-        <div class="cside">
-          <div class="cpane on" id="paneText"><label class="clabel" for="cText">写点什么，最多 6 个字</label><input id="cText" class="cinput" maxlength="6" placeholder="比如：期末、KPI、我好烦" value="烦" autocomplete="off"><div class="clabel">外面的材质</div><div class="cchips" id="cMaterial"></div></div>
-          <div class="cpane" id="paneImage"><label class="clabel">传一张图，会裁成圆形</label><div class="cdrop" id="cDrop" role="button" tabindex="0"><input type="file" id="cFile" accept="image/*" hidden><span id="cDropText">点这里选图，或把图片拖进来</span></div><button type="button" id="cClearImage" class="btn-text" hidden>移除这张图片</button></div>
-          <div class="clabel">捏爆的样子</div><div class="cchips" id="cFx"></div>
-          <div class="clabel">捏起来的声音</div><div class="cchips cchips-sound" id="cSound"></div>
-        </div>
+      <p class="sub">把文字或图片变成捏捏，<br>再为它搭配喜欢的手感、效果和声音。</p>
+      <div class="kind-options" id="cTabs">
+        <button class="kind-option" data-kind="text"><span class="kind-art kind-text" aria-hidden="true">烦</span><b>写字捏捏</b><span>写下烦恼，一捏清空</span><small>文字内容 · 三种材质 · 自选效果</small><em>开始写字 →</em></button>
+        <button class="kind-option" data-kind="image"><span class="kind-art kind-image" aria-hidden="true">✿</span><b>图片捏捏</b><span>放张图片，捏出好心情</span><small>图片上传 · 六种轮廓 · 自选效果</small><em>选择图片 →</em></button>
       </div>
-      <div class="cmeta" id="cHint" aria-live="polite"></div><button class="btn" id="cStart">制作成功 · 开始游戏</button><button class="btn-ghost" id="cMouse">只用鼠标玩</button><button class="btn-text" id="cBack">返回模式选择</button>
+      <button class="btn-text" id="cChoiceBack">返回模式选择</button>
     </div>
   </div>
 </div>
-<script src="js/utils.js"></script><script src="js/slime-samples.js"></script><script src="js/sfx-samples.js"></script><script src="js/leaf-samples.js"></script><script src="js/audio.js"></script><script src="js/blob.js"></script><script src="js/effects.js"></script><script src="js/custom.js"></script><script src="js/hand.js"></script><script src="js/game.js"></script>
+
+<div class="overlay" id="customScreen" role="dialog" aria-modal="true" aria-labelledby="customTitle" aria-hidden="true">
+  <div class="card custom-card workshop-card">
+    <header class="panel-head"><div class="kicker" id="cKindLabel">写字捏捏 · 随心搭配</div><h1 id="customTitle">捏捏工坊</h1><button class="c-close" id="cClose" aria-label="关闭">×</button></header>
+    <div class="workshop-layout">
+      <nav class="workshop-nav" aria-label="捏捏设置分类">
+        <div class="workshop-nav-label">装扮你的捏捏</div>
+        <div id="cNav" role="tablist" aria-orientation="vertical">
+          <button class="workshop-tab on" id="navContent" data-panel="content" role="tab" aria-controls="customContent" aria-selected="true"><span>01</span><b id="cContentLabel">文字内容</b></button>
+          <button class="workshop-tab" id="navMaterial" data-panel="material" role="tab" aria-controls="customMaterial" aria-selected="false"><span>02</span><b>外观材质</b></button>
+          <button class="workshop-tab" id="navEffect" data-panel="effect" role="tab" aria-controls="customEffect" aria-selected="false"><span>03</span><b>捏碎效果</b></button>
+          <button class="workshop-tab" id="navSound" data-panel="sound" role="tab" aria-controls="customSound" aria-selected="false"><span>04</span><b>捏碎声音</b></button>
+        </div>
+        <button class="btn-text workshop-switch" id="cBack">← 换种捏捏</button>
+      </nav>
+      <div class="workshop-workspace">
+        <div class="workshop-pages">
+          <section class="workshop-page" id="customContent" data-page="content" role="tabpanel" aria-labelledby="navContent">
+            <div id="paneText" class="cpane on"><h2>写下你的烦恼</h2><p class="workshop-intro">六个字，装下一点小情绪。写完后，它就会出现在你的专属捏捏上。</p><label class="clabel" for="cText">想捏掉什么？</label><input id="cText" class="cinput" maxlength="6" placeholder="比如：期末、KPI、我好烦" value="烦" autocomplete="off"><p class="workshop-tip">试试「不开心」「作业太多」「坏心情」</p></div>
+            <div id="paneImage" class="cpane"><h2>放一张喜欢的图</h2><p class="workshop-intro">图片会居中裁剪。上传后，去左侧「裁剪形状」挑选圆形、云朵或其他圆润轮廓。</p><div class="cdrop" id="cDrop" role="button" tabindex="0"><input type="file" id="cFile" accept="image/*" hidden><span class="upload-flower" aria-hidden="true">✿</span><span id="cDropText">点这里选图，或把图片拖进来</span></div><button type="button" id="cClearImage" class="btn-text" hidden>移除这张图片</button><p class="workshop-tip">图片只保存在本机，不会上传。</p></div>
+          </section>
+          <section class="workshop-page" id="customMaterial" data-page="material" role="tabpanel" aria-labelledby="navMaterial" hidden>
+            <div id="cMaterialSettings"><h2>挑一种软软的手感</h2><p class="workshop-intro">这是捏捏的外观材质。不同材质会呈现不同的轮廓、光泽和软糯质感。</p><div class="cchips workshop-materials" id="cMaterial"></div><p class="option-help" id="cMaterialHelp" aria-live="polite"></p></div>
+            <div id="cShapeSettings" hidden><h2>选一个圆润的轮廓</h2><p class="workshop-intro">六种形状都会保留柔软边界。选中后右侧立即预览，游戏中的图片也会沿着这个轮廓裁剪。</p><div class="cchips workshop-shapes" id="cShape"></div><p class="option-help" id="cShapeHelp" aria-live="polite"></p></div>
+          </section>
+          <section class="workshop-page" id="customEffect" data-page="effect" role="tabpanel" aria-labelledby="navEffect" hidden><h2>烦恼要怎么消失？</h2><p class="workshop-intro">给捏碎的瞬间挑个收尾。文字和图片捏捏都可以自由搭配这五种效果。</p><div class="cchips workshop-effects" id="cFx"></div><p class="option-help" id="cFxHelp" aria-live="polite"></p><button class="btn-text" id="cTryEffect">↻ 再看一次效果</button></section>
+          <section class="workshop-page" id="customSound" data-page="sound" role="tabpanel" aria-labelledby="navSound" hidden><h2>给快乐配个声音</h2><p class="workshop-intro">点选按钮就能试听。声音独立于外观和效果，随你喜欢搭配。</p><div class="cchips workshop-sounds" id="cSound"></div><p class="option-help" id="cSoundHelp" aria-live="polite"></p></section>
+        </div>
+        <aside class="workshop-preview"><span class="preview-badge">你的专属捏捏</span><canvas id="cPrev" width="200" height="200" aria-label="捏捏预览，点击试捏" role="button" tabindex="0"></canvas><div class="cprev-tip" id="cPrevTip">点一下试捏，声音也会一起播放</div><dl class="preview-summary" id="cSummary"></dl></aside>
+      </div>
+    </div>
+    <footer class="workshop-footer"><div class="cmeta" id="cHint" aria-live="polite"></div><div class="workshop-start"><button class="btn" id="cStart">制作成功 · 开始游戏</button><button class="btn-ghost" id="cMouse">只用鼠标玩</button></div></footer>
+  </div>
+</div>
+<script src="js/utils.js"></script><script src="js/slime-samples.js"></script><script src="js/sfx-samples.js"></script><script src="js/leaf-samples.js"></script><script src="js/audio.js"></script><script src="js/blob.js"></script><script src="js/custom-visuals.js"></script><script src="js/effects.js"></script><script src="js/custom.js"></script><script src="js/hand.js"></script><script src="js/game.js"></script>
 </body>
 </html>

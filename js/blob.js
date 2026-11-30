@@ -71,13 +71,15 @@ function envAt(env, u) {
 const FACES = ['closed', 'slit', 'patch', 'sleepy', 'wink'];
 
 class Blob {
-  constructor(x, y, r, color, style) {
+  constructor(x, y, r, color, style, customOptions = null) {
     this.x = x;
     this.y = y;
     this.r = r;
 
     // 自定义模式：材质、文字、图片都来自 Blob.CUSTOM
-    const C = style === 'custom' ? (Blob.CUSTOM || null) : null;
+    const C = style === 'custom' ? (customOptions || Blob.CUSTOM || null) : null;
+    this.isCustom = !!C;
+    this.photoShape = C && C.shape || 'circle';
     this.label = '';
     this.photo = null;
     if (C) {
@@ -178,6 +180,10 @@ class Blob {
       const p = Math.min(1, this.crushT / this.crushLife);
       this.crushP = p;
       const kind = this.crushKind || 'squash';
+      if (this.customFx) {
+        if (p >= 1) this.dead = true;
+        return;
+      }
 
       this.x += this.vx * dt * 0.02;
       this.y += this.vy * dt * 0.02;
@@ -280,10 +286,11 @@ class Blob {
     if (this.blink > 0) this.blink -= dt;
   }
 
-  hit(px, py) {
+  hit(px, py, pad = 0) {
     if (this.state !== 'alive') return false;
     const dx = px - this.x, dy = py - this.y;
     const R = this.r * this.scale;
+    if (this.photo) return Blob.photoContains(dx / (R + pad), dy / (R + pad), this.photoShape);
     // 异形水果按自己的宽高判定，细长的茄子不按外接圆算
     if (this.halfW) {
       const a = dx / (R * this.halfW * 1.04);
@@ -299,8 +306,9 @@ class Blob {
     this.state = 'crush';
     this.crushT = 0;
     this.crushKind = kind || 'squash';
-    if (this.crushKind === 'melt') this.crushLife = 0.92;
-    else if (this.crushKind === 'crumple') this.crushLife = 0.56;
+    if (this.isCustom && Blob.EFFECTS.some(effect => effect.key === kind)) this.initCustomCrush(kind);
+    if (!this.customFx && this.crushKind === 'melt') this.crushLife = 0.92;
+    else if (!this.customFx && this.crushKind === 'crumple') this.crushLife = 0.56;
     this.vx *= 0.05;
     this.vy *= 0.05;
     return true;
@@ -770,8 +778,7 @@ class Blob {
     const img = this.photo;
 
     c.save();
-    c.beginPath();
-    c.arc(0, 0, R, 0, TAU);
+    Blob.tracePhotoShape(c, R, this.photoShape);
     c.clip();
 
     if (img && img.width) {
@@ -807,8 +814,7 @@ class Blob {
     c.restore();
 
     // 边缘白边：软胶感
-    c.beginPath();
-    c.arc(0, 0, R - Math.max(1, R * 0.014), 0, TAU);
+    Blob.tracePhotoShape(c, R - Math.max(1, R * 0.014), this.photoShape);
     c.strokeStyle = 'rgba(255,255,255,.68)';
     c.lineWidth = Math.max(1.5, R * 0.032);
     c.stroke();
@@ -859,6 +865,7 @@ class Blob {
     const r = this.r * this.scale;
     if (r < 0.5 || !this.sprite) return;
     if (this.alpha <= 0.02) return;
+    if (this.state === 'crush' && this.customFx) { this.drawCustomCrush(ctx); return; }
 
     const crushP = this.crushP;
     const cry = this.style === 'crispy';

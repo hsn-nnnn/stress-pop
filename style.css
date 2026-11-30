@@ -80,3 +80,85 @@ body.playing #hud{opacity:1}.group{display:flex;align-items:center;gap:10px;back
 .panel-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c5a1df transparent}
 h1{font-weight:700}
 [hidden]{display:none!important}
+
+/* 标题统一放大一档 */
+h1{font-size:clamp(40px,4.5vw,52px)}
+.home-card h1{font-size:clamp(48px,6.5vw,64px)}
+/* 自定义入口：先选文字 / 图片 */
+.kind-card{width:min(100%,700px)}
+.kind-options{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:24px 0 10px}
+.kind-option{display:flex;flex-direction:column;align-items:center;gap:12px;padding:23px 12px 19px;border:2px solid white;border-radius:25px;background:linear-gradient(#fffaff,#ead8f7);color:#624179;box-shadow:0 5px #bf9bd7}
+.kind-option:hover{transform:translateY(-4px);background:linear-gradient(#fff,#e6ccf4);color:#49245f;box-shadow:0 8px #b58bce}
+.kind-option b{font-size:30px;font-weight:400}.kind-option>span:not(.kind-art){font-size:18px}.kind-option small{font:12px/1.6 'Microsoft YaHei',sans-serif;color:#896b98}.kind-option em{font-size:19px;font-style:normal;color:#79519b;margin-top:5px}
+.kind-art{display:grid;place-items:center;width:85px;height:85px;border:2px solid #fff8;border-radius:30px;font-size:48px;background:radial-gradient(circle at 32% 23%,#fff4fc,#e69fc7 65%,#ca7aac);color:#fff7e9;text-shadow:0 3px #a95a92;box-shadow:inset 0 -5px #af6a8a33,0 7px 14px #9460a222;transform:rotate(-6deg)}
+.kind-image{background:radial-gradient(circle at 32% 23%,#fff7df,#e8cff9 45%,#b396dd);color:#8f5fba;text-shadow:0 2px #fff5;transform:rotate(6deg)}
+/* 工坊：固定外框 + 左侧分类 + 单页内容 + 实时预览 + 固定底栏 */
+.workshop-card{width:min(100%,1080px);height:min(730px,calc(100dvh - 44px))}
+.workshop-card .panel-head{padding-top:18px;padding-bottom:22px}
+.workshop-layout{flex:1;min-height:0;display:grid;grid-template-columns:166px minmax(0,1fr);background:linear-gradient(130deg,#fff7fc,#f4eaff)}
+.workshop-nav{display:flex;flex-direction:column;padding:20px 12px 12px;background:linear-gradient(160deg,#efdef8,#e6d0f1);border-right:2px solid #dcc1e9;min-height:0}
+.workshop-nav-label{font:12px/1.5 'Microsoft YaHei',sans-serif;color:#9976ab;text-align:center;margin-bottom:14px}
+#cNav{display:flex;flex-direction:column;gap:13px}
+.workshop-tab{display:flex;align-items:center;gap:7px;min-height:53px;text-align:left;padding:12px 8px;border:2px solid transparent;border-radius:16px;color:#806092;background:none;box-shadow:none;white-space:nowrap}
+.workshop-tab span{font-size:15px;color:#ac89bf}.workshop-tab b{font-size:22px;font-weight:400}
+.workshop-tab.on{border-color:#fff;background:linear-gradient(#fff9ff,#f4e6fc);box-shadow:0 4px #ba95d0;color:#633881}
+.workshop-tab:hover{background:#fff7ff;color:#4e2b68;transform:translateX(2px)}
+.workshop-switch{margin:auto 0 0;min-height:40px;padding:10px 0;font-size:17px;white-space:nowrap}
+.workshop-workspace{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:24px;padding:23px;min-width:0;min-height:0}
+.workshop-pages{min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#d7bae5 transparent;padding:2px 3px 8px}
+.workshop-page h2{font-size:31px;font-weight:400;color:#6a3d87;line-height:1.3;margin-bottom:12px}
+.workshop-intro{font:14px/1.85 'Microsoft YaHei',sans-serif;color:#8a6b9c;margin-bottom:22px;max-width:570px}
+.workshop-page .cpane{gap:0}.workshop-page .clabel{margin-bottom:11px;font-size:20px}.workshop-page .cinput{font-size:29px;padding:15px;min-height:64px}
+.workshop-tip{font:13px/1.8 'Microsoft YaHei',sans-serif;color:#a184ae;margin-top:15px}
+.option-help{font:14px/1.85 'Microsoft YaHei',sans-serif;color:#7f5e94;background:#f0e2f8;border:1px solid #e6d1f0;border-radius:17px;padding:14px 16px;margin-top:22px}
+.workshop-page .cchips{display:grid;gap:11px}.workshop-page .cchip{margin:0;padding:13px 8px;font-size:21px;border-radius:17px;min-width:0}
+.workshop-materials{grid-template-columns:repeat(3,minmax(0,1fr))}.workshop-effects{grid-template-columns:repeat(3,minmax(0,1fr))}.workshop-sounds{grid-template-columns:repeat(5,minmax(0,1fr))}
+.workshop-sounds .cchip{font-size:18px;padding:11px 5px}.workshop-sounds .cchip i{display:block;margin:5px 0 0;font-size:12px}
+.workshop-preview{align-self:stretch;display:flex;flex-direction:column;align-items:center;padding:19px 9px 14px;border:2px solid white;border-radius:24px;background:radial-gradient(ellipse at 50% 25%,#fff7ff,#ebdaf5 75%);min-width:0;min-height:0}
+.preview-badge{padding:6px 10px;border-radius:99px;background:#e4ceef;color:#9366a7;font-size:17px}
+.workshop-preview #cPrev{width:176px;height:176px;max-width:100%;flex-shrink:1;min-height:0;margin:8px 0 0;object-fit:contain}
+.workshop-preview .cprev-tip{font:12px/1.6 'Microsoft YaHei',sans-serif;color:#a081b1;text-align:center}
+.preview-summary{margin-top:18px;width:100%;padding:10px 8px;border-top:1px solid #dcc4e8}.preview-summary>div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;font-size:16px}.preview-summary dt{color:#a187ad}.preview-summary dd{color:#79518d}
+.workshop-footer{flex:none;background:linear-gradient(#f9efff,#f3e5fc);border-top:2px solid #e5d1ee;padding:9px 22px 16px}
+.workshop-start{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;max-width:670px;margin-left:auto}.workshop-start .btn,.workshop-start .btn-ghost{width:100%;margin:0;font-size:22px}
+.workshop-footer .cmeta{margin:0 0 6px;min-height:18px;text-align:right;font-size:13px;line-height:1.4}
+.workshop-page .cdrop{min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}.upload-flower{font-size:35px;color:#c193d4}
+@media(max-width:900px){
+ .workshop-layout{grid-template-columns:137px minmax(0,1fr)}.workshop-nav{padding:18px 9px 10px}.workshop-tab{padding:11px 6px;gap:5px}.workshop-tab b{font-size:20px}.workshop-nav-label{font-size:11px}
+ .workshop-workspace{grid-template-columns:minmax(0,1fr);grid-template-rows:86px minmax(0,1fr);padding:17px;gap:20px}
+ .workshop-preview{grid-row:1;flex-direction:row;padding:4px 13px;gap:10px;justify-content:flex-start;border-radius:20px}.workshop-preview #cPrev{width:78px;height:78px;margin:0;flex:none;order:-1}.workshop-preview .preview-badge{font-size:16px}.workshop-preview .cprev-tip{font-size:11px;max-width:90px}.preview-summary{display:none}
+ .workshop-page h2{font-size:28px}.workshop-intro{margin-bottom:16px;font-size:13px}.option-help{margin-top:18px;font-size:13px;padding:12px}.workshop-sounds{grid-template-columns:repeat(4,minmax(0,1fr))}.workshop-sounds .cchip{font-size:17px}
+}
+@media(max-width:680px){
+ h1{font-size:42px}.home-card h1{font-size:52px}
+ .kind-options{gap:13px;margin:20px 0 7px}.kind-option{padding:18px 7px 15px;gap:11px;border-radius:21px}.kind-option b{font-size:25px}.kind-option>span:not(.kind-art){font-size:16px}.kind-option small{display:none}.kind-art{width:70px;height:70px;font-size:40px}.kind-option em{font-size:17px}.kind-card .sub{font-size:14px}
+ .workshop-card{height:calc(100dvh - 30px)}.workshop-card .panel-head{padding-top:15px;padding-bottom:21px}.workshop-layout{grid-template-columns:102px minmax(0,1fr)}.workshop-nav{padding:13px 7px 8px}.workshop-nav-label{font-size:10px;margin-bottom:13px}
+ .workshop-tab{flex-direction:column;align-items:flex-start;gap:4px;padding:9px 7px;min-height:59px;border-radius:14px}.workshop-tab span{font-size:13px}.workshop-tab b{font-size:18px}.workshop-switch{font-size:14px}#cNav{gap:12px}
+ .workshop-workspace{padding:14px 12px;gap:16px;grid-template-rows:75px minmax(0,1fr)}.workshop-preview{padding:3px 5px;gap:5px;border-radius:16px}.workshop-preview #cPrev{width:64px;height:64px}.workshop-preview .preview-badge{font-size:14px;background:none;padding:0}.workshop-preview .cprev-tip{display:none}
+ .workshop-page h2{font-size:25px;margin-bottom:9px}.workshop-intro{font-size:12px;line-height:1.75;margin-bottom:15px}.workshop-page .clabel{font-size:18px}.workshop-page .cinput{font-size:25px;padding:11px;min-height:53px}.workshop-tip{font-size:11px;margin-top:12px}
+ .workshop-page .cchips{gap:9px}.workshop-page .cchip{font-size:19px;padding:11px 5px;min-height:43px}.workshop-materials{grid-template-columns:1fr}.workshop-effects{grid-template-columns:repeat(2,minmax(0,1fr))}.workshop-sounds{grid-template-columns:repeat(2,minmax(0,1fr))}.workshop-sounds .cchip{font-size:17px;padding:8px 3px}.workshop-sounds .cchip i{display:none}.option-help{font-size:12px;line-height:1.7;padding:11px;margin-top:15px}
+ .workshop-footer{padding:8px 12px 13px}.workshop-start{gap:9px;grid-template-columns:1.3fr 1fr}.workshop-start .btn,.workshop-start .btn-ghost{font-size:17px;min-height:46px;padding:10px 5px;border-radius:16px}.workshop-footer .cmeta{font-size:11px;text-align:center;min-height:15px;margin-bottom:5px}
+ .workshop-page .cdrop{padding:15px 8px;font-size:12px;min-height:115px;gap:10px}.upload-flower{font-size:28px}
+}
+@media(max-width:360px){h1{font-size:38px}.home-card h1{font-size:52px}.workshop-layout{grid-template-columns:86px minmax(0,1fr)}.workshop-tab b{font-size:16px}.workshop-tab span{font-size:12px}.workshop-tab{padding:10px 5px}.workshop-nav-label{font-size:9px}.workshop-switch{font-size:12px}.workshop-workspace{padding:12px 8px}.workshop-page h2{font-size:22px}.workshop-preview .preview-badge{font-size:12px}.workshop-preview #cPrev{width:54px;height:54px}.workshop-intro{font-size:11px}.workshop-start .btn,.workshop-start .btn-ghost{font-size:15px}}
+@media(max-height:540px) and (min-width:681px){.home-card h1{font-size:50px}.workshop-card .panel-head{padding-top:11px;padding-bottom:16px}.workshop-card .panel-head h1{font-size:40px}.workshop-card .kicker{font-size:13px;margin-bottom:5px}.workshop-layout{grid-template-columns:140px minmax(0,1fr)}.workshop-nav{padding-top:12px}.workshop-nav-label{display:none}#cNav{gap:8px}.workshop-tab{min-height:39px;padding-top:7px;padding-bottom:7px}.workshop-tab b{font-size:18px}.workshop-footer{padding-top:5px;padding-bottom:10px}.workshop-footer .cmeta{min-height:0}.workshop-start .btn,.workshop-start .btn-ghost{min-height:40px;font-size:18px}}
+@media(min-width:480px) and (max-width:680px){.workshop-sounds{grid-template-columns:repeat(4,minmax(0,1fr))}.workshop-effects,.workshop-materials{grid-template-columns:repeat(3,minmax(0,1fr))}.workshop-tab{flex-direction:row;align-items:center;min-height:53px;gap:5px}.workshop-tab b{font-size:18px}.workshop-preview .cprev-tip{display:block;max-width:none;margin-left:auto}}
+@media(min-width:480px) and (max-width:680px){.workshop-layout{grid-template-columns:124px minmax(0,1fr)}}
+/* 底部操作作为一组相对整个面板居中。 */
+.workshop-start{width:100%;margin-inline:auto}
+.workshop-footer .cmeta{text-align:center}
+/* 效果卡片与游戏设置保持同一套图标、标签和选中态。 */
+.workshop-effects{grid-template-columns:repeat(5,minmax(0,1fr))}
+.workshop-effects .cchip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;min-height:119px;padding:18px 5px 16px;font-size:24px}
+.workshop-effects .effect-icon{display:block;font:35px/1.2 system-ui,sans-serif;color:#b66fba;min-height:42px}
+.workshop-effects .cchip.on{background:#e9d4f1;border-color:#bc7bd0;box-shadow:0 4px #ab78c2}
+.workshop-shapes{grid-template-columns:repeat(3,minmax(0,1fr))}
+.workshop-shapes .cchip{display:flex;flex-direction:column;align-items:center;gap:9px;min-height:103px;padding:12px 6px;font-size:20px}
+.shape-icon{width:43px;height:43px;pointer-events:none}
+#cTryEffect{margin:14px 0 0 auto;font-size:17px;padding:5px 12px}
+#cShapeHelp{margin-top:16px}
+@media(max-width:900px){.workshop-effects .cchip{min-height:103px;font-size:22px;gap:10px}.workshop-effects .effect-icon{font-size:30px;min-height:35px}.workshop-shapes .cchip{min-height:90px}.workshop-shapes .shape-icon{width:34px;height:34px}}
+@media(max-width:680px){.workshop-effects{grid-template-columns:repeat(2,minmax(0,1fr))}.workshop-effects .cchip{min-height:88px;font-size:22px;gap:9px;padding:12px 4px}.workshop-effects .effect-icon{font-size:28px;min-height:29px}.workshop-shapes{grid-template-columns:repeat(2,minmax(0,1fr))}.workshop-shapes .cchip{min-height:83px;font-size:18px;padding:9px 4px}.shape-icon{width:32px;height:32px}#cTryEffect{font-size:15px}}
+@media(min-width:480px) and (max-width:680px){.workshop-effects{grid-template-columns:repeat(5,minmax(0,1fr))}.workshop-effects .cchip{font-size:19px;min-height:97px}.workshop-shapes{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* 六种轮廓保持两排，说明在常见桌面高度下完整显示。 */
+@media(min-width:901px){.workshop-shapes .cchip{min-height:84px;padding:8px 5px;gap:5px;font-size:19px}.workshop-shapes .shape-icon{width:34px;height:34px}#cShapeSettings .workshop-intro{font-size:13px;margin-bottom:16px}#cShapeHelp{font-size:13px;line-height:1.7;padding:10px 12px;margin-top:13px}}

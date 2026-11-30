@@ -221,7 +221,7 @@
       if (b.state !== 'alive') continue;
       const dx = x - b.x, dy = y - b.y;
       const rr = b.r * b.scale + pad;
-      if (dx * dx + dy * dy <= rr * rr) {
+      if (b.photo ? b.hit(x, y, pad) : dx * dx + dy * dy <= rr * rr) {
         doPop(b);
         if (b.dead) balls.splice(i, 1);
       }
@@ -242,25 +242,7 @@
     const C = Blob.CUSTOM;
 
     if (MODE === 'custom' && C) {
-      // 自定义图片：按用户选的那个「捏爆的样子」收场
-      const col = C.avg || b.color;
-      const kind = C.fx || 'burst';
-      if (kind === 'squash') {
-        fx.squash(b.x, b.y, R, col);
-        b.crush('squash');
-      } else if (kind === 'crack') {
-        fx.crispCrush(b.x, b.y, R, '#fffaf0', col, true);
-        b.crush('crack');
-      } else if (kind === 'melt') {
-        fx.melt(b.x, b.y, R, col);
-        b.crush('melt');
-      } else if (kind === 'crumple') {
-        fx.crumple(b.x, b.y, R, col);
-        b.crush('crumple');
-      } else {
-        fx.pop(b.x, b.y, R, col);
-        b.dead = true;
-      }
+      Blob.triggerCustomEffect(b, fx, C.fx);
     } else if (b.style === 'crispy') {
       // 白蜡裂开 → 蜡屑剥落 → 整颗瘪下去
       fx.crispCrush(b.x, b.y, R, b.color, b.inner);
@@ -622,7 +604,7 @@
   const bgOptions = document.getElementById('bgOptions');
   const effectOptions = document.getElementById('styleFx');
   const soundOptions = document.getElementById('styleSounds');
-  const effectIcons = { burst:'✦', squash:'▰', crack:'◇', melt:'◒', crumple:'✿' };
+  const effectIcons = Object.fromEntries(Custom.effects.map(effect => [effect.key,effect.icon]));
   for (const bg of BACKGROUNDS) {
     const button = document.createElement('button');
     button.className = 'bg-option'; button.dataset.bg = bg.key;
@@ -776,13 +758,13 @@
     if (e.code === 'Escape') {
       e.preventDefault();
       if (el.settings.classList.contains('show')) { closeStyleSettings(false); return; }
-      if (document.getElementById('customScreen').classList.contains('show')) { cancelCustom(); return; }
+      if (document.getElementById('customScreen').classList.contains('show') || document.getElementById('customChoice').classList.contains('show')) { cancelCustom(); return; }
       if (el.quitConfirm.classList.contains('show')) { cancelQuit(); return; }
       if (el.pause.classList.contains('show')) { resumeRound(); return; }
       if (G.phase === 'play' || G.phase === 'count') openPause();
       return;
     }
-    if (e.code === 'Space' && !e.target.closest('button,input,[role="button"]') && (G.phase === 'idle' || G.phase === 'over') && !document.getElementById('customScreen').classList.contains('show')) {
+    if (e.code === 'Space' && !e.target.closest('button,input,[role="button"]') && (G.phase === 'idle' || G.phase === 'over') && !document.getElementById('customScreen').classList.contains('show') && !document.getElementById('customChoice').classList.contains('show')) {
       e.preventDefault();
       if (G.phase === 'idle' && el.startBtn.dataset.mode !== 'mouse') startWithHands();
       else startGame();
