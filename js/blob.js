@@ -1,17 +1,9 @@
 // 果冻球：伪 3D 球体 + 小凸起 + 表情
 const TAU = Math.PI * 2;
 
-// 视频里出现过的球体配色
-const PALETTE = [
-  '#c9e02b', '#3450c8', '#d92a9c', '#7ee0d2', '#e8763f',
-  '#4fcc57', '#8fa8f0', '#a65ce8', '#e8465a', '#f2c93c'
-];
-
-// 起泡胶：充气后颜色偏浅的马卡龙色，哑光蓬松
-const PALETTE_SLIME = [
-  '#cfc2f5', '#a8e6d8', '#f7d9a8', '#f5b7ce', '#a9d8f2',
-  '#d9f0a3', '#c6b8f0', '#f2c4a0'
-];
+// 马卡龙色板：草莓粉、薄荷绿、天空蓝、蜜桃橙、奶油黄与香芋紫。
+const PALETTE = ['#ff99bf','#8bdcd3','#8fc9f4','#ffbd96','#ffe08b','#c2a6ef','#b5e49c','#a2def0'];
+const PALETTE_SLIME = ['#ffb4d3','#a0ead4','#ffe3a0','#ffc0a5','#a8d9fa','#d0b2f5','#c7edab','#f7b0dd'];
 
 // 脆皮捏捏：白蜡裹住的水果蔬菜
 // 轮廓是从写实水果剪影（Twemoji 矢量图）里提取的真实外形，不是拿椭圆凑的：
@@ -42,14 +34,14 @@ function shapeCache(id) {
 
 // 装饰与配色：stem 蒂 / leaf 叶 / calyx 萼片 / seeds 草莓籽 / crease 桃沟
 const CRISPY_SHAPES = [
-  { id: 'apple', color: '#cf2038', flesh: '#fff0c8', stem: 1, leaf: 1 },
-  { id: 'pear', color: '#c3d63a', flesh: '#fbf7dc', stem: 1, leaf: 1 },
-  { id: 'lemon', color: '#f0c81a', flesh: '#fff6bd', leaf: 1 },
-  { id: 'tomato', color: '#e8501a', flesh: '#ffd79c', calyx: 1 },
-  { id: 'peach', color: '#f4846b', flesh: '#ffe4bf', crease: 1, leaf: 1 },
-  { id: 'eggplant', color: '#4a2c80', flesh: '#f0e2c4', calyx: 1, stem: 1 },
-  { id: 'strawberry', color: '#bd0f34', flesh: '#ffdcd0', seeds: 1, calyx: 1, calyxSize: 0.68 },
-  { id: 'cucumber', color: '#4f9c2e', flesh: '#e8f5c8', stem: 1 }
+  { id: 'apple', color: '#f38fa5', flesh: '#fff0c8', stem: 1, leaf: 1 },
+  { id: 'pear', color: '#c3df88', flesh: '#fbf7dc', stem: 1, leaf: 1 },
+  { id: 'lemon', color: '#ffe083', flesh: '#fff6bd', leaf: 1 },
+  { id: 'tomato', color: '#ffaf8a', flesh: '#ffd79c', calyx: 1 },
+  { id: 'peach', color: '#ffb7bf', flesh: '#ffe4bf', crease: 1, leaf: 1 },
+  { id: 'eggplant', color: '#b29be5', flesh: '#f0e2c4', calyx: 1, stem: 1 },
+  { id: 'strawberry', color: '#f48ead', flesh: '#ffdcd0', seeds: 1, calyx: 1, calyxSize: 0.68 },
+  { id: 'cucumber', color: '#8bd3a1', flesh: '#e8f5c8', stem: 1 }
 ];
 
 
@@ -101,10 +93,10 @@ class Blob {
     this.lobePhase = U.rand(0, TAU);
     this.topY = -r;
 
-    this.cLight = U.shade(this.color, 0.58);
+    this.cLight = U.shade(this.color, 0.35);
     this.cMid = this.color;
-    this.cDark = U.shade(this.color, -0.4);
-    this.cEdge = U.shade(this.color, -0.62);
+    this.cDark = U.shade(this.color, -0.055);
+    this.cEdge = U.shade(this.color, -0.14);
 
     const sp = U.rand(14, 46) * (this.style === 'slime' ? 0.72 : 1);
     const ang = U.rand(0, TAU);
@@ -412,8 +404,8 @@ class Blob {
     const g = c.createRadialGradient(-r * 0.26, -r * 0.34, r * 0.02, -r * 0.02, r * 0.06, r * 1.36);
     g.addColorStop(0, U.shade(base, flesh ? 0.3 : 0.2));
     g.addColorStop(0.4, base);
-    g.addColorStop(0.8, U.shade(base, -0.12));
-    g.addColorStop(1, U.shade(base, -0.3));
+    g.addColorStop(0.8, U.shade(base, -0.06));
+    g.addColorStop(1, U.shade(base, -0.16));
     c.fillStyle = g;
     c.fill(path);
 
@@ -484,7 +476,7 @@ class Blob {
       // 底部接触暗部：只压最下面一点，别整颗球化
       const dk = c.createLinearGradient(0, r * 0.22, 0, r * 1.15);
       dk.addColorStop(0, 'rgba(56,24,14,0)');
-      dk.addColorStop(1, 'rgba(56,24,14,.2)');
+      dk.addColorStop(1, 'rgba(56,24,14,.1)');
       c.fillStyle = dk;
       c.fillRect(-r * 1.5, -r * 1.5, r * 3, r * 3);
 
@@ -537,6 +529,8 @@ class Blob {
       }
     }
     c.restore();
+
+    this.sculpt(cv, r);
 
     // 自定义文字：只印在蜡壳上，不印在果肉上（否则裂开时会有两层字）
     if (!flesh && this.label) this.drawLabel(c, r * 0.9);
@@ -715,8 +709,8 @@ class Blob {
 
       // 右下暗部
       const dark = c.createRadialGradient(r * 0.42, r * 0.46, r * 0.1, r * 0.42, r * 0.46, r * 1.15);
-      dark.addColorStop(0, 'rgba(24,4,44,.30)');
-      dark.addColorStop(0.55, 'rgba(24,4,44,.10)');
+      dark.addColorStop(0, 'rgba(24,4,44,.12)');
+      dark.addColorStop(0.55, 'rgba(24,4,44,.04)');
       dark.addColorStop(1, 'rgba(24,4,44,0)');
       c.fillStyle = dark;
       c.fillRect(-r * 1.3, -r * 1.3, r * 2.6, r * 2.6);
@@ -751,6 +745,8 @@ class Blob {
       c.fill();
     }
     c.restore();
+
+    this.sculpt(cv, r);
 
     // 文字最后印，压在高光上面，才不会被白色光斑洗淡
     if (this.label) {
@@ -795,7 +791,7 @@ class Blob {
     g.addColorStop(0, 'rgba(255,255,255,.32)');
     g.addColorStop(0.42, 'rgba(255,255,255,.06)');
     g.addColorStop(0.72, 'rgba(20,6,36,0)');
-    g.addColorStop(1, 'rgba(20,6,36,.42)');
+    g.addColorStop(1, 'rgba(20,6,36,.22)');
     c.fillStyle = g;
     c.fillRect(-R, -R, R * 2, R * 2);
 
@@ -815,10 +811,11 @@ class Blob {
 
     // 边缘白边：软胶感
     Blob.tracePhotoShape(c, R - Math.max(1, R * 0.014), this.photoShape);
-    c.strokeStyle = 'rgba(255,255,255,.68)';
-    c.lineWidth = Math.max(1.5, R * 0.032);
+    c.strokeStyle = 'rgba(255,255,255,.3)';
+    c.lineWidth = Math.max(1.5, R * 0.012);
     c.stroke();
 
+    this.sculpt(cv, R);
     this.sprite = cv;
   }
 
@@ -872,7 +869,7 @@ class Blob {
 
     // 背景软阴影：蓬松物阴影更淡更散，硬壳更实更小；瘪下去时摊开变淡
     if (Blob.SHADOW) {
-      let k = cry ? 0.42 : this.style === 'slime' ? 0.2 : 0.34;
+      let k = cry ? 0.32 : this.style === 'slime' ? 0.22 : 0.30;
       let w = cry ? 1.7 : this.style === 'slime' ? 1.98 : 1.84;
       let h = cry ? 0.62 : this.style === 'slime' ? 0.78 : 0.72;
       w *= 1 + crushP * 0.4;

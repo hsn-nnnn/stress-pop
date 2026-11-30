@@ -74,12 +74,12 @@
   } catch (e) { /* 隐私模式读不到就算了 */ }
 
   const BACKGROUNDS = [
-    { key: 'purple', name: '奶芋紫', colors: ['#8554b5','#683d9a','#422361','#26143c'] },
-    { key: 'pink', name: '樱花粉', colors: ['#cb82aa','#ac618e','#773f6c','#422440'] },
-    { key: 'mint', name: '薄荷绿', colors: ['#77ac9b','#508f85','#305e60','#193c42'] },
-    { key: 'sky', name: '晴空蓝', colors: ['#6b9fcb','#497ba9','#2b4d7a','#182f50'] },
-    { key: 'peach', name: '蜜桃橙', colors: ['#d7a080','#b87d6b','#815460','#4c3448'] },
-    { key: 'night', name: '星夜蓝', colors: ['#6e6cb4','#514e91','#343264','#1d1b3c'] }
+    { key: 'purple', name: '奶芋紫', colors: ['#c1a5ee','#a686d7','#8265b2','#60477e'] },
+    { key: 'pink', name: '樱花粉', colors: ['#f2b3d0','#d995bd','#b575a2','#85557c'] },
+    { key: 'mint', name: '薄荷绿', colors: ['#b4e5d4','#8dcbbd','#67a89e','#497d7d'] },
+    { key: 'sky', name: '晴空蓝', colors: ['#b5dafa','#8fbee9','#6c9bc9','#4c719c'] },
+    { key: 'peach', name: '蜜桃橙', colors: ['#ffdab7','#e8b899','#c7928d','#956c85'] },
+    { key: 'night', name: '星夜蓝', colors: ['#b7b8ed','#9598d8','#777eb8','#575d91'] }
   ];
   let backgroundKey = 'purple';
   try { const saved = localStorage.getItem('stresspop.background'); if (BACKGROUNDS.some(b => b.key === saved)) backgroundKey = saved; } catch (e) {}
