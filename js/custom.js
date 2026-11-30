@@ -528,9 +528,9 @@
       showChoice();
       el.hint.textContent = '';
       el.hint.classList.remove('warn');
-      // 摄像头没开的话，按钮先说清楚：点下去会先要摄像头
+      // 与首页使用同一套输入模式名称。
       if (el.startBtn) {
-        el.startBtn.textContent = (window.Hand && Hand.live) ? '制作成功 · 开始游戏' : '开启摄像头 · 开始游戏';
+        el.startBtn.textContent = '摄像头模式';
       }
     },
     close() {

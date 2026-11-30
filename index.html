@@ -10,6 +10,14 @@
 </head>
 <body>
 <canvas id="game" aria-label="捏捏游戏区域"></canvas>
+<div id="comboCheer" class="combo-cheer" hidden>
+  <div class="cheer-confetti" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>✧</i></div>
+  <div class="cheer-card" role="status" aria-live="polite" aria-atomic="true">
+    <span class="cheer-medal" aria-hidden="true">★</span>
+    <div class="cheer-copy"><span class="cheer-badge"></span><strong class="cheer-title"></strong><span class="cheer-note"></span></div>
+    <span class="cheer-heart" aria-hidden="true">♡</span>
+  </div>
+</div>
 <div id="hud" aria-label="本局成绩">
   <div class="group"><div class="chip"><i class="dot"></i>连击</div><div class="value" id="combo">0</div></div>
   <div class="group mid"><div class="chip">剩余时间</div><div class="value" id="time">0:30</div></div>
@@ -41,7 +49,7 @@
         <button class="mode-card" data-mode-pick="crispy"><span class="mb mb-crispy"></span><b>脆皮捏捏</b><small>咔嚓！超解压</small></button>
         <button class="mode-card" id="customCard"><span class="mb mb-custom"></span><b>自定义模式</b><small>做你的专属捏捏</small></button>
       </div>
-      <div class="start-actions"><button class="btn" id="startBtn">开启摄像头 · 开始</button><button class="btn-ghost" id="mouseBtn">只用鼠标玩</button></div>
+      <div class="start-actions"><button class="btn" id="startBtn">摄像头模式</button><button class="btn-ghost" id="mouseBtn">鼠标模式</button></div>
       <div class="meta" id="camHint">画面只在本机处理，不会上传</div>
       <div class="meta">游戏中按 Esc 暂停 · 右上角可换样式</div>
       <div class="best-badge">✦ 最佳成绩 <b id="bestStart">0</b></div>
@@ -147,9 +155,9 @@
         <aside class="workshop-preview"><span class="preview-badge">你的专属捏捏</span><canvas id="cPrev" width="200" height="200" aria-label="捏捏预览，点击试捏" role="button" tabindex="0"></canvas><div class="cprev-tip" id="cPrevTip">点一下试捏，声音也会一起播放</div><dl class="preview-summary" id="cSummary"></dl></aside>
       </div>
     </div>
-    <footer class="workshop-footer"><div class="cmeta" id="cHint" aria-live="polite"></div><div class="workshop-start"><button class="btn" id="cStart">制作成功 · 开始游戏</button><button class="btn-ghost" id="cMouse">只用鼠标玩</button></div></footer>
+    <footer class="workshop-footer"><div class="cmeta" id="cHint" aria-live="polite"></div><div class="workshop-start"><button class="btn" id="cStart">摄像头模式</button><button class="btn-ghost" id="cMouse">鼠标模式</button></div></footer>
   </div>
 </div>
-<script src="js/utils.js"></script><script src="js/slime-samples.js"></script><script src="js/sfx-samples.js"></script><script src="js/leaf-samples.js"></script><script src="js/audio.js"></script><script src="js/blob.js"></script><script src="js/blob-lighting.js"></script><script src="js/custom-visuals.js"></script><script src="js/effects.js"></script><script src="js/custom.js"></script><script src="js/hand.js"></script><script src="js/game.js"></script>
+<script src="js/utils.js"></script><script src="js/slime-samples.js"></script><script src="js/sfx-samples.js"></script><script src="js/leaf-samples.js"></script><script src="js/audio.js"></script><script src="js/blob.js"></script><script src="js/blob-lighting.js"></script><script src="js/custom-visuals.js"></script><script src="js/effects.js"></script><script src="js/custom.js"></script><script src="js/hand.js"></script><script src="js/combo-cheer.js"></script><script src="js/game.js"></script>
 </body>
 </html>

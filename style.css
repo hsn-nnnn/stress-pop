@@ -81,6 +81,20 @@ body.playing #hud{opacity:1}.group{display:flex;align-items:center;gap:10px;back
 h1{font-weight:700}
 [hidden]{display:none!important}
 
+/* 连击鼓励：不拦截操作，位于操作栏下方，暂停时暂时收起。 */
+.combo-cheer{position:fixed;z-index:8;top:108px;left:50%;width:min(390px,calc(100% - 30px));transform:translateX(-50%);pointer-events:none;opacity:1;transition:opacity .28s,translate .28s;isolation:isolate}
+.combo-cheer.is-leaving{opacity:0;translate:0 -7px}.combo-cheer.is-paused{visibility:hidden}.combo-cheer.is-paused,.combo-cheer.is-paused *{animation-play-state:paused!important}
+.cheer-card{display:flex;align-items:center;gap:14px;padding:14px 20px;border:2px solid #fff9f1;border-radius:25px;background:linear-gradient(120deg,#fff4c9f5,#fff0f9f7 60%,#e8ddfff5);box-shadow:0 5px 0 #b28ac8,0 12px 24px #50356a28,inset 0 2px 0 white;color:#70458c;text-align:center}
+.cheer-copy{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px}.cheer-badge{font:700 13px/1.5 'Microsoft YaHei',sans-serif;color:#a26a91;letter-spacing:.08em}.cheer-title{font:400 clamp(24px,3vw,32px)/1.35 var(--game-font);color:#78469a;text-shadow:0 2px white;white-space:nowrap}.cheer-note{font:12px/1.6 'Microsoft YaHei',sans-serif;color:#9b719c}.cheer-medal{flex:none;display:grid;place-items:center;width:43px;height:43px;border:2px solid #fff5cf;border-radius:15px;background:linear-gradient(#ffed9b,#f6c65c);color:#fff9e4;font-size:28px;text-shadow:0 2px #c3944480;box-shadow:0 3px #daa34e;rotate:-12deg}.cheer-heart{flex:none;font:30px/1 sans-serif;color:#d497b7;rotate:12deg}
+.cheer-confetti{position:absolute;inset:0;z-index:-1}.cheer-confetti i{position:absolute;color:#ffe08a;font-style:normal;font-size:22px;left:7%;top:5%}.cheer-confetti i:nth-child(2){left:87%;top:7%;color:#e8b2d2;font-size:28px}.cheer-confetti i:nth-child(3){left:18%;top:75%;color:#bde9da;font-size:16px}.cheer-confetti i:nth-child(4){left:80%;top:76%;color:#d3baff;font-size:19px}
+.combo-cheer.celebrate .cheer-card{animation:cheer-in .42s cubic-bezier(.2,1.35,.4,1) both}.combo-cheer.celebrate .cheer-confetti i{animation:cheer-star 1.5s ease-out both}.combo-cheer.celebrate .cheer-confetti i:nth-child(even){animation-delay:.1s}
+@keyframes cheer-in{from{opacity:0;transform:translateY(8px) scale(.8)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes cheer-star{0%{opacity:0;transform:translateY(12px) scale(.3)}25%{opacity:1}100%{opacity:0;transform:translateY(-30px) rotate(32deg) scale(1.2)}}
+@media(max-width:1150px){.combo-cheer{top:153px}}
+@media(max-width:680px){.combo-cheer{top:154px;width:min(350px,calc(100% - 28px))}.cheer-card{padding:11px 12px;gap:9px;border-radius:22px}.cheer-title{font-size:25px}.cheer-medal{width:35px;height:35px;font-size:24px;border-radius:12px}.cheer-heart{font-size:24px}.cheer-badge{font-size:12px}.cheer-note{font-size:11px}}
+@media(max-width:360px){.cheer-title{font-size:22px}.cheer-heart{display:none}.cheer-card{gap:8px}}
+@media(max-height:540px) and (min-width:681px){.combo-cheer{top:auto;bottom:65px;width:330px}.cheer-card{padding:8px 15px}.cheer-title{font-size:26px}.cheer-note{display:none}}
+
 /* 标题统一放大一档 */
 h1{font-size:clamp(40px,4.5vw,52px)}
 .home-card h1{font-size:clamp(48px,6.5vw,64px)}

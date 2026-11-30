@@ -27,6 +27,7 @@
   let bgGrad = null, topGrad = null, bgCache = null;
 
   const fx = new Effects();
+  const cheer = new ComboCheer(document.getElementById('comboCheer'));
   const balls = [];
   const dust = [];
 
@@ -233,6 +234,7 @@
     G.combo = now - G.lastPopAt < 1.1 ? G.combo + 1 : 1;
     G.lastPopAt = now;
     G.maxCombo = Math.max(G.maxCombo, G.combo);
+    cheer.onCombo(G.combo);
 
     const pts = 10 + Math.min(G.combo, 14) * 2;
     G.score += pts;
@@ -440,7 +442,6 @@
 
     // 摄像头还没开就先申请，别一声不响直接进鼠标模式
     if (!options.mouse && hasHand() && !Hand.live && !camBusy
-      && el.startBtn.dataset.mode !== 'mouse'
       && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
       camBusy = true;
       el.startBtn.classList.add('busy');
@@ -448,13 +449,7 @@
       const ok = await Hand.start(msg => { el.startBtn.textContent = msg; });
       camBusy = false;
       el.startBtn.classList.remove('busy');
-      if (ok) {
-        el.startBtn.textContent = '开始捏爆';
-        if (mouseBtn) mouseBtn.style.display = 'none';
-      } else {
-        el.startBtn.dataset.mode = 'mouse';
-        el.startBtn.textContent = '用鼠标开始';
-        if (mouseBtn) mouseBtn.style.display = 'none';
+      if (!ok) {
         if (camHint) {
           camHint.textContent = Hand.error + '，这一局先用鼠标捏';
           camHint.classList.add('warn');
@@ -463,6 +458,7 @@
         if (Hand.toast) Hand.toast(Hand.error + ' · 这一局先用鼠标');
       }
     }
+    syncStartButtons();
     startGame(options.mouse);
   }
 
@@ -487,6 +483,7 @@
     Sfx.init(); Sfx.resume();
     roundUsesHands = !mouseOnly && !!(window.Hand && Hand.live);
     G.phase = 'count';
+    cheer.reset();
     pendingSpawns = [];
     showOverlay(el.pause, false); showOverlay(el.quitConfirm, false); showOverlay(el.settings, false);
     G.score = 0; G.pops = 0; G.combo = 0; G.maxCombo = 0;
@@ -506,6 +503,7 @@
 
   function gameOver() {
     G.phase = 'over';
+    cheer.reset();
     document.body.classList.remove('playing');
     Sfx.over();
     const best = Math.max(getBest(), G.score);
@@ -525,6 +523,7 @@
   if (backBtn) {
     backBtn.addEventListener('click', () => {
       G.phase = 'idle';
+      syncStartButtons();
       showOverlay(el.end, false);
       showOverlay(el.start);
     });
@@ -534,6 +533,7 @@
   function quitToHome() {
     if (G.phase === 'idle') return;
     G.phase = 'idle';
+    cheer.reset();
     pendingSpawns = [];
     showOverlay(el.settings, false);
     G.combo = 0;
@@ -551,11 +551,7 @@
     balls.length = 0;
     for (let i = 0; i < G.target; i++) balls.push(spawnInside());
 
-    // 相机已经开着的话，主页按钮直接就是「开始捏爆」
-    if (el.startBtn.dataset.mode !== 'mouse') {
-      el.startBtn.textContent = (window.Hand && Hand.live) ? '开始捏爆' : '开启摄像头 · 开始';
-    }
-    if (mouseBtn) mouseBtn.style.display = '';
+    syncStartButtons();
     updateHud();
   }
 
@@ -689,14 +685,24 @@
   let camBusy = false;
   const hasHand = () => !!(window.Hand && typeof Hand.start === 'function');
 
+  // 返回首页、重试摄像头时都保留两个独立入口，不再把摄像头按钮改成鼠标按钮。
+  function syncStartButtons() {
+    el.startBtn.textContent = '摄像头模式';
+    delete el.startBtn.dataset.mode;
+    if (mouseBtn) {
+      mouseBtn.textContent = '鼠标模式';
+      mouseBtn.style.removeProperty('display');
+      mouseBtn.hidden = false;
+    }
+  }
+
   async function startWithHands() {
     if (camBusy) return;
     if (hasHand() && Hand.live) { startGame(); return; }
 
     if (!hasHand() || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      el.startBtn.dataset.mode = 'mouse';
-      el.startBtn.textContent = '用鼠标开始';
-      if (camHint) { camHint.textContent = '这个浏览器打不开摄像头'; camHint.classList.add('warn'); }
+      syncStartButtons();
+      if (camHint) { camHint.textContent = '这个浏览器打不开摄像头，可以选择鼠标模式'; camHint.classList.add('warn'); }
       return;
     }
 
@@ -708,26 +714,21 @@
 
     camBusy = false;
     el.startBtn.classList.remove('busy');
+    syncStartButtons();
 
     if (ok) {
-      el.startBtn.textContent = '开始捏爆';
-      mouseBtn.style.display = 'none';
+      if (camHint) { camHint.textContent = '画面只在本机处理，不会上传'; camHint.classList.remove('warn'); }
       startGame();
     } else {
-      el.startBtn.dataset.mode = 'mouse';
-      el.startBtn.textContent = '用鼠标开始';
-      mouseBtn.style.display = 'none';
       if (camHint) { camHint.textContent = Hand.error + '，可以先用鼠标玩'; camHint.classList.add('warn'); }
     }
   }
 
-  el.startBtn.addEventListener('click', () => {
-    if (el.startBtn.dataset.mode === 'mouse') startGame();
-    else startWithHands();
-  });
+  el.startBtn.addEventListener('click', startWithHands);
   el.againBtn.addEventListener('click', () => startGame(!roundUsesHands));
   const mouseBtn = document.getElementById('mouseBtn');
   mouseBtn.addEventListener('click', () => startGame(true));
+  syncStartButtons();
 
   // 手靠近球时，骨架和光标变金色
   if (hasHand()) {
@@ -766,8 +767,8 @@
     }
     if (e.code === 'Space' && !e.target.closest('button,input,[role="button"]') && (G.phase === 'idle' || G.phase === 'over') && !document.getElementById('customScreen').classList.contains('show') && !document.getElementById('customChoice').classList.contains('show')) {
       e.preventDefault();
-      if (G.phase === 'idle' && el.startBtn.dataset.mode !== 'mouse') startWithHands();
-      else startGame();
+      if (G.phase === 'idle') startWithHands();
+      else startGame(!roundUsesHands);
     }
   });
 
@@ -853,6 +854,7 @@
 
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     const sceneDt = G.phase === 'paused' ? 0 : dt;
+    cheer.update(sceneDt, G.phase, G.combo);
     drawBg(sceneDt);
 
     // 抖屏
