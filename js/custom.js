@@ -60,7 +60,7 @@
     useOutline: false
   };
   let photoCv = null;    // 512×512 已裁好的方形
-  let imgData = '';      // 压缩后的 dataURL，用来存本地
+  let imgData = '';      // 仅在本次页面内用于图片编辑快照，不写入本地存储
   let avgColor = '#ff8ad4';
   let sourcePhoto = null, sourceData = '', imageHasCutout = false, photoMask = null;
 
@@ -103,15 +103,13 @@
   function save() {
     const data = {
       kind: S.kind, text: S.text, material: S.material,
-      sound: S.sound, fx: S.fx, shape: S.shape, img: imgData || '',
-      original: sourceData, cutout: imageHasCutout, useOutline: S.useOutline
+      sound: S.sound, fx: S.fx, shape: S.shape
     };
     try {
       localStorage.setItem(CKEY, JSON.stringify(data));
     } catch (e) {
-      // 空间不够时优先保存当前结果，原图本次仍可恢复。
-      try { localStorage.setItem(CKEY, JSON.stringify({...data, original:''})); }
-      catch (_) { if (el) el.hint.textContent = '本机存储空间不足，图片处理本次有效。'; }
+      // 清理旧版本可能留下的图片缓存；存储不可用不影响本次游玩。
+      try { localStorage.removeItem(CKEY); } catch (_) {}
     }
   }
 
@@ -125,19 +123,9 @@
     if (SOUNDS.some(s => s.key === o.sound)) S.sound = o.sound;
     if (FXS.some(f => f.key === o.fx)) S.fx = o.fx;
     if (SHAPES.some(shape => shape.key === o.shape)) S.shape = o.shape;
-    imageHasCutout = !!o.cutout;
-    S.useOutline = imageHasCutout && !!o.useOutline;
-    if (o.original) {
-      const original = new Image();
-      original.onload = () => { sourcePhoto = ImageTools.makeSource(original); sourceData = o.original; if (el) render(); };
-      original.src = o.original;
-    }
-    if (o.img) {
-      imgData = o.img;
-      const im = new Image();
-      im.onload = () => { setPhoto(im, true); };
-      im.src = o.img;
-    }
+    // 图片与自由裁剪轮廓仅驻留内存，启动时不恢复，并迁移清除旧图片字段。
+    S.useOutline = false;
+    save();
   }
 
   // ---------- 图片：居中裁方 → 512 ----------
@@ -564,7 +552,7 @@
       save();
       if (el) { render(); repaintChips.forEach(paint => paint()); }
     },
-    // 页面启动时恢复上次的自定义，首页第四张卡上的小图也能对上
+    // 页面启动只恢复文字和偏好设置，不恢复上传图片。
     boot() {
       load();
       applyToBlob();

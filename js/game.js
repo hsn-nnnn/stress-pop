@@ -2,6 +2,7 @@
 (() => {
   const cvs = document.getElementById('game');
   const ctx = cvs.getContext('2d');
+  let comboShakeAnimation = null;
 
   const el = {
     combo: document.getElementById('combo'),
@@ -235,6 +236,17 @@
     G.lastPopAt = now;
     G.maxCombo = Math.max(G.maxCombo, G.combo);
     cheer.onCombo(G.combo);
+    if (G.combo === 5 || G.combo % 10 === 0) {
+      comboShakeAnimation?.cancel();
+      comboShakeAnimation = cvs.animate([
+        {transform:'translate(0,0) scale(1.04)'},
+        {transform:'translate(-14px,8px) scale(1.04)'},
+        {transform:'translate(12px,-8px) scale(1.04)'},
+        {transform:'translate(-8px,4px) scale(1.04)'},
+        {transform:'translate(6px,-2px) scale(1.04)'},
+        {transform:'translate(0,0) scale(1)'}
+      ], {duration:320,easing:'ease-out'});
+    }
 
     const pts = 10 + Math.min(G.combo, 14) * 2;
     G.score += pts;
