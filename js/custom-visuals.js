@@ -16,7 +16,8 @@ Blob.PHOTO_SHAPES = [
 ];
 Blob.tracePhotoShape = function(ctx,r,key='circle') {
   ctx.beginPath();
-  if (key==='rounded') ctx.roundRect(-r*.87,-r*.87,r*1.74,r*1.74,r*.33);
+  if (key==='cutout') ctx.rect(-r,-r,r*2,r*2);
+  else if (key==='rounded') ctx.roundRect(-r*.87,-r*.87,r*1.74,r*1.74,r*.33);
   else if(key==='pill') ctx.roundRect(-r,-r*.62,r*2,r*1.24,r*.62);
   else if(key==='oval') ctx.ellipse(0,0,r,r*.74,0,0,TAU);
   else if(key==='cloud') {

@@ -72,6 +72,8 @@ class Blob {
     const C = style === 'custom' ? (customOptions || Blob.CUSTOM || null) : null;
     this.isCustom = !!C;
     this.photoShape = C && C.shape || 'circle';
+    this.photoCutout = !!(C && C.cutout);
+    this.photoMask = C && C.mask || null;
     this.label = '';
     this.photo = null;
     if (C) {
@@ -282,7 +284,16 @@ class Blob {
     if (this.state !== 'alive') return false;
     const dx = px - this.x, dy = py - this.y;
     const R = this.r * this.scale;
-    if (this.photo) return Blob.photoContains(dx / (R + pad), dy / (R + pad), this.photoShape);
+    if (this.photo) {
+      const x = dx / (R + pad), y = dy / (R + pad);
+      if (!Blob.photoContains(x, y, this.photoShape)) return false;
+      if (this.photoCutout && this.photoMask) {
+        const {size, alpha} = this.photoMask;
+        const mx = Math.floor((x + 1) * size / 2), my = Math.floor((y + 1) * size / 2);
+        return mx >= 0 && my >= 0 && mx < size && my < size && alpha[my * size + mx] > 24;
+      }
+      return true;
+    }
     // 异形水果按自己的宽高判定，细长的茄子不按外接圆算
     if (this.halfW) {
       const a = dx / (R * this.halfW * 1.04);
@@ -786,6 +797,8 @@ class Blob {
       c.fillRect(-R, -R, R * 2, R * 2);
     }
 
+    // 自由裁剪结果直接使用 PNG 的透明度，不叠球面底、厚边或玻璃高光。
+    if (this.photoCutout) { c.restore(); this.sprite = cv; return; }
     // 球面光影：左上亮、右下暗，不然照片看着就是一张平贴纸
     const g = c.createRadialGradient(-R * 0.3, -R * 0.38, R * 0.05, 0, 0, R * 1.14);
     g.addColorStop(0, 'rgba(255,255,255,.32)');
@@ -810,10 +823,12 @@ class Blob {
     c.restore();
 
     // 边缘白边：软胶感
-    Blob.tracePhotoShape(c, R - Math.max(1, R * 0.014), this.photoShape);
-    c.strokeStyle = 'rgba(255,255,255,.3)';
-    c.lineWidth = Math.max(1.5, R * 0.012);
-    c.stroke();
+    if (!this.photoCutout) {
+      Blob.tracePhotoShape(c, R - Math.max(1, R * 0.014), this.photoShape);
+      c.strokeStyle = 'rgba(255,255,255,.3)';
+      c.lineWidth = Math.max(1.5, R * 0.012);
+      c.stroke();
+    }
 
     this.sculpt(cv, R);
     this.sprite = cv;
@@ -868,7 +883,7 @@ class Blob {
     const cry = this.style === 'crispy';
 
     // 背景软阴影：蓬松物阴影更淡更散，硬壳更实更小；瘪下去时摊开变淡
-    if (Blob.SHADOW) {
+    if (Blob.SHADOW && !this.photoCutout) {
       let k = cry ? 0.32 : this.style === 'slime' ? 0.22 : 0.30;
       let w = cry ? 1.7 : this.style === 'slime' ? 1.98 : 1.84;
       let h = cry ? 0.62 : this.style === 'slime' ? 0.78 : 0.72;

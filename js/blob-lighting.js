@@ -8,6 +8,10 @@ Blob.prototype.sculpt = function(canvas, radius) {
   const r = radius;
   m.fillStyle = '#fff';
   if (this.style === 'crispy') m.fill(this.crispyPath(r));
+  else if (this.photo && this.photoCutout) {
+    m.save(); m.setTransform(1,0,0,1,0,0); m.drawImage(canvas,0,0,res,res);
+    m.globalCompositeOperation='source-in'; m.fillRect(0,0,res,res); m.restore();
+  }
   else if (this.photo) { Blob.tracePhotoShape(m,r,this.photoShape); m.fill(); }
   else {
     m.beginPath(); m.arc(0,0,r,0,TAU);

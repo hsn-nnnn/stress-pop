@@ -56,11 +56,13 @@
     material: 'balloon',
     sound: 'bubblewrap',
     fx: 'burst',
-    shape: 'circle'
+    shape: 'circle',
+    useOutline: false
   };
   let photoCv = null;    // 512×512 已裁好的方形
   let imgData = '';      // 压缩后的 dataURL，用来存本地
   let avgColor = '#ff8ad4';
+  let sourcePhoto = null, sourceData = '', imageHasCutout = false, photoMask = null;
 
   let el = null;
   let built = false;
@@ -75,7 +77,9 @@
       material: S.material,
       sound: S.sound,
       fx: S.fx,
-      shape: S.shape,
+      shape: S.useOutline ? 'cutout' : S.shape,
+      cutout: imageHasCutout,
+      mask: photoMask,
       img: photoCv,
       avg: avgColor
     };
@@ -88,7 +92,8 @@
       const d = c.getImageData(0, 0, photoCv.width, photoCv.height).data;
       let r = 0, g = 0, b = 0, n = 0;
       for (let i = 0; i < d.length; i += 64) {
-        r += d[i]; g += d[i + 1]; b += d[i + 2]; n++;
+        const a = d[i + 3] / 255;
+        r += d[i] * a; g += d[i + 1] * a; b += d[i + 2] * a; n += a;
       }
       if (n) avgColor = `rgb(${(r / n) | 0},${(g / n) | 0},${(b / n) | 0})`;
     } catch (e) { /* 跨域图片读不到像素，用默认色 */ }
@@ -96,12 +101,18 @@
 
   // ---------- 存 / 取 ----------
   function save() {
+    const data = {
+      kind: S.kind, text: S.text, material: S.material,
+      sound: S.sound, fx: S.fx, shape: S.shape, img: imgData || '',
+      original: sourceData, cutout: imageHasCutout, useOutline: S.useOutline
+    };
     try {
-      localStorage.setItem(CKEY, JSON.stringify({
-        kind: S.kind, text: S.text, material: S.material,
-        sound: S.sound, fx: S.fx, shape: S.shape, img: imgData || ''
-      }));
-    } catch (e) { /* 隐私模式写不进去就只在本局生效 */ }
+      localStorage.setItem(CKEY, JSON.stringify(data));
+    } catch (e) {
+      // 空间不够时优先保存当前结果，原图本次仍可恢复。
+      try { localStorage.setItem(CKEY, JSON.stringify({...data, original:''})); }
+      catch (_) { if (el) el.hint.textContent = '本机存储空间不足，图片处理本次有效。'; }
+    }
   }
 
   function load() {
@@ -114,6 +125,13 @@
     if (SOUNDS.some(s => s.key === o.sound)) S.sound = o.sound;
     if (FXS.some(f => f.key === o.fx)) S.fx = o.fx;
     if (SHAPES.some(shape => shape.key === o.shape)) S.shape = o.shape;
+    imageHasCutout = !!o.cutout;
+    S.useOutline = imageHasCutout && !!o.useOutline;
+    if (o.original) {
+      const original = new Image();
+      original.onload = () => { sourcePhoto = ImageTools.makeSource(original); sourceData = o.original; if (el) render(); };
+      original.src = o.original;
+    }
     if (o.img) {
       imgData = o.img;
       const im = new Image();
@@ -134,10 +152,12 @@
     const k = Math.max(S0 / iw, S0 / ih);
     c.drawImage(imgLike, (S0 - iw * k) / 2, (S0 - ih * k) / 2, iw * k, ih * k);
     photoCv = cv;
+    photoMask = imageHasCutout ? ImageTools.alphaMask(cv) : null;
+    if (!sourcePhoto && !imageHasCutout) { sourcePhoto = ImageTools.makeSource(imgLike); }
     computeAvg();
     applyToBlob();               // 面板没打开时 render 会直接 return，这里必须同步一次
     if (!quiet) {
-      try { imgData = cv.toDataURL('image/jpeg', 0.82); } catch (e) { imgData = ''; }
+      try { imgData = imageHasCutout ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.82); } catch (e) { imgData = ''; }
     }
     if (el) {
       el.drop.classList.add('has');
@@ -165,6 +185,9 @@
       const im = new Image();
       im.onload = () => {
         S.kind = 'image';
+        sourcePhoto = ImageTools.makeSource(im);
+        sourceData = ImageTools.encodeSource(sourcePhoto);
+        imageHasCutout = false; S.useOutline = false; photoMask = null;
         syncTabs();
         setPhoto(im);
         if (el) el.hint.textContent = '';
@@ -190,6 +213,11 @@
     if (!el) return;
     cancelAnimationFrame(previewFrame); previewFrame = 0;
     el.clearImage.hidden = !photoCv;
+    el.drop.classList.toggle('has', !!photoCv);
+    el.dropText.textContent = photoCv ? '换一张图' : '点这里选图，或把图片拖进来';
+    document.getElementById('cImageTools').hidden = false;
+    document.getElementById('cOwnShape').disabled = !photoCv;
+    document.getElementById('cOwnShape').classList.toggle('on', S.useOutline);
     applyToBlob();
     paintCard();
     syncDetails();
@@ -229,7 +257,7 @@
     let last=performance.now(),elapsed=0;
     const frame=now=>{
       if (!el.screen.classList.contains('show')) { previewFrame=0; return; }
-      const dt=Math.min(.05,(now-last)/1000);last=now;elapsed+=dt;
+      const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;elapsed+=dt;
       scene.ctx.clearRect(0,0,scene.size,scene.size);
       scene.blob.update(dt,scene.size,scene.size);effects.update(dt);
       if(!scene.blob.dead)scene.blob.draw(scene.ctx);effects.draw(scene.ctx);
@@ -279,13 +307,13 @@
   function syncDetails() {
     if (!el) return;
     el.materialHelp.textContent = HELP[S.material];
-    el.shapeHelp.textContent = SHAPES.find(shape => shape.key === S.shape).description;
+    el.shapeHelp.textContent = S.useOutline ? '正在使用自己的裁剪轮廓。选择固定形状会恢复上传原图，不叠加裁剪结果。' : SHAPES.find(shape => shape.key === S.shape).description;
     el.fxHelp.textContent = FXS.find(effect => effect.key === S.fx).description;
     el.soundHelp.textContent = SOUND_HELP[S.sound];
     el.summary.replaceChildren();
     const values = [
       ['内容', S.kind === 'text' ? '文字捏捏' : '图片捏捏'],
-      ...(S.kind === 'text' ? [['材质', MATS.find(m => m.key === S.material).name]] : [['轮廓', SHAPES.find(shape => shape.key === S.shape).name]]),
+      ...(S.kind === 'text' ? [['材质', MATS.find(m => m.key === S.material).name]] : [['轮廓', S.useOutline ? '图片原轮廓' : SHAPES.find(shape => shape.key === S.shape).name]]),
       ['效果', FXS.find(f => f.key === S.fx).name],
       ['声音', SOUNDS.find(a => a.key === S.sound).name]
     ];
@@ -414,10 +442,9 @@
       Sfx.preview('pop');
     }));
 
-    repaintChips.push(bindChips(el.shape, SHAPES, () => S.shape, key => {
-      S.shape = key; render(); save();
+    repaintChips.push(bindChips(el.shape, SHAPES, () => S.useOutline ? '' : S.shape, key => {
+      chooseShape(key);
     }));
-
     repaintChips.push(bindChips(el.fx, FXS, () => S.fx, k => {
       S.fx = k;
       applyToBlob();
@@ -454,6 +481,8 @@
       if (f) readFile(f);
     });
 
+    document.getElementById('cOwnShape').addEventListener('click', () => editImage('manual'));
+
     const start = (mouse = false) => {
       if (S.kind === 'text' && !S.text.trim()) {
         switchPanel('content');
@@ -479,6 +508,7 @@
     const close = () => { if (onCancel) onCancel(); };
     el.clearImage.addEventListener('click', () => {
       photoCv = null; imgData = ''; avgColor = '#ff8ad4';
+      sourcePhoto = null; sourceData = ''; imageHasCutout = false; S.useOutline = false; photoMask = null;
       el.file.value = '';
       el.drop.classList.remove('has');
       el.dropText.textContent = '点这里选图，或把图片拖进来';
@@ -494,12 +524,39 @@
     });
   }
 
+  function chooseShape(key) {
+    if (!SHAPES.some(shape => shape.key === key)) return;
+    S.shape = key; S.useOutline = false; imageHasCutout = false; photoMask = null;
+    if (sourcePhoto) setPhoto(sourcePhoto);
+    else { render(); save(); }
+    repaintChips.forEach(paint => paint());
+  }
+  function editImage(mode='manual', parent='customScreen', done=()=>{}) {
+    if (!photoCv) return;
+    if (sourcePhoto && !sourceData) sourceData = ImageTools.encodeSource(sourcePhoto);
+    cancelAnimationFrame(previewFrame); previewFrame = 0;
+    ImageTools.open(sourcePhoto || photoCv, mode, output => {
+      photoCv = output; imageHasCutout = true; S.useOutline = true;
+      photoMask = ImageTools.alphaMask(output); imgData = output.toDataURL('image/png');
+      computeAvg(); applyToBlob(); render(); save(); repaintChips.forEach(paint => paint());
+      document.dispatchEvent(new CustomEvent('custom:ready')); done();
+    }, parent);
+  }
   // ---------- 对外 ----------
   window.Custom = {
     sounds: SOUNDS,
     shapes: SHAPES,
     effects: FXS,
     state: S,
+    chooseShape,
+    editImage,
+    imageSnapshot() { return {photoCv,imgData,imageHasCutout,photoMask,avgColor,shape:S.shape,useOutline:S.useOutline}; },
+    restoreImage(o) {
+      if (!o) return;
+      ({photoCv,imgData,imageHasCutout,photoMask,avgColor}=o);
+      S.shape=o.shape; S.useOutline=o.useOutline; applyToBlob(); render(); save();
+      repaintChips.forEach(paint=>paint());
+    },
     update(options) {
       if (SOUNDS.some(s => s.key === options.sound)) S.sound = options.sound;
       if (FXS.some(f => f.key === options.fx)) S.fx = options.fx;

@@ -105,7 +105,7 @@
         <section class="setting-section"><h2><span>02</span> 捏碎的效果</h2><div class="effect-options" id="styleFx"></div></section>
         <section class="setting-section"><h2><span>03</span> 捏碎的声音 <small>点一下试听</small></h2><div class="sound-options" id="styleSounds"></div></section>
       </div>
-      <div class="settings-summary" id="styleSummary" aria-live="polite"></div>
+      <section id="styleImageSection" class="setting-section" hidden><h2><span>04</span> 图片裁剪形状</h2><div id="styleShapes" class="cchips workshop-shapes"></div><button type="button" id="styleOwnShape" class="btn-ghost own-shape">✎ 自己裁剪形状</button><p class="workshop-tip">固定形状使用上传原图；自己裁剪支持描边和纯色去背景。</p></section><div class="settings-summary" id="styleSummary" aria-live="polite"></div>
       <div class="settings-actions"><button class="btn" id="styleApply">保存并继续</button><button class="btn-ghost" id="styleCancel">取消修改</button></div>
     </div>
   </div>
@@ -143,11 +143,11 @@
         <div class="workshop-pages">
           <section class="workshop-page" id="customContent" data-page="content" role="tabpanel" aria-labelledby="navContent">
             <div id="paneText" class="cpane on"><h2>写下你的烦恼</h2><p class="workshop-intro">六个字，装下一点小情绪。写完后，它就会出现在你的专属捏捏上。</p><label class="clabel" for="cText">想捏掉什么？</label><input id="cText" class="cinput" maxlength="6" placeholder="比如：期末、KPI、我好烦" value="烦" autocomplete="off"><p class="workshop-tip">试试「不开心」「作业太多」「坏心情」</p></div>
-            <div id="paneImage" class="cpane"><h2>放一张喜欢的图</h2><p class="workshop-intro">图片会居中裁剪。上传后，去左侧「裁剪形状」挑选圆形、云朵或其他圆润轮廓。</p><div class="cdrop" id="cDrop" role="button" tabindex="0"><input type="file" id="cFile" accept="image/*" hidden><span class="upload-flower" aria-hidden="true">✿</span><span id="cDropText">点这里选图，或把图片拖进来</span></div><button type="button" id="cClearImage" class="btn-text" hidden>移除这张图片</button><p class="workshop-tip">图片只保存在本机，不会上传。</p></div>
+            <div id="paneImage" class="cpane"><h2>放一张喜欢的图</h2><p class="workshop-intro">上传后，去左侧「裁剪形状」选择固定轮廓，或自己描边、去背景。</p><div class="cdrop" id="cDrop" role="button" tabindex="0"><input type="file" id="cFile" accept="image/*" hidden><span class="upload-flower" aria-hidden="true">✿</span><span id="cDropText">点这里选图，或把图片拖进来</span></div><button type="button" id="cClearImage" class="btn-text" hidden>移除这张图片</button><p class="workshop-tip">图片只保存在本机，不会上传。工具中点「应用」才会替换当前结果。</p></div>
           </section>
           <section class="workshop-page" id="customMaterial" data-page="material" role="tabpanel" aria-labelledby="navMaterial" hidden>
             <div id="cMaterialSettings"><h2>挑一种软软的手感</h2><p class="workshop-intro">这是捏捏的外观材质。不同材质会呈现不同的轮廓、光泽和软糯质感。</p><div class="cchips workshop-materials" id="cMaterial"></div><p class="option-help" id="cMaterialHelp" aria-live="polite"></p></div>
-            <div id="cShapeSettings" hidden><h2>选一个圆润的轮廓</h2><p class="workshop-intro">六种形状都会保留柔软边界。选中后右侧立即预览，游戏中的图片也会沿着这个轮廓裁剪。</p><div class="cchips workshop-shapes" id="cShape"></div><p class="option-help" id="cShapeHelp" aria-live="polite"></p></div>
+            <div id="cShapeSettings" hidden><h2>选一个圆润的轮廓</h2><p class="workshop-intro">六种形状都会保留柔软边界。选中后右侧立即预览，游戏中的图片也会沿着这个轮廓裁剪。</p><div class="cchips workshop-shapes" id="cShape"></div><div id="cImageTools" hidden><button type="button" id="cOwnShape" class="btn-ghost own-shape">✎ 自己裁剪形状</button><p class="workshop-tip">手动描边 / 纯色去背景。与上方六种形状二选一，选固定形状会重新使用上传原图。</p></div><p class="option-help" id="cShapeHelp" aria-live="polite"></p></div>
           </section>
           <section class="workshop-page" id="customEffect" data-page="effect" role="tabpanel" aria-labelledby="navEffect" hidden><h2>烦恼要怎么消失？</h2><p class="workshop-intro">给捏碎的瞬间挑个收尾。文字和图片捏捏都可以自由搭配这五种效果。</p><div class="cchips workshop-effects" id="cFx"></div><p class="option-help" id="cFxHelp" aria-live="polite"></p><button class="btn-text" id="cTryEffect">↻ 再看一次效果</button></section>
           <section class="workshop-page" id="customSound" data-page="sound" role="tabpanel" aria-labelledby="navSound" hidden><h2>给快乐配个声音</h2><p class="workshop-intro">点选按钮就能试听。声音独立于外观和效果，随你喜欢搭配。</p><div class="cchips workshop-sounds" id="cSound"></div><p class="option-help" id="cSoundHelp" aria-live="polite"></p></section>
@@ -158,6 +158,26 @@
     <footer class="workshop-footer"><div class="cmeta" id="cHint" aria-live="polite"></div><div class="workshop-start"><button class="btn" id="cStart">摄像头模式</button><button class="btn-ghost" id="cMouse">鼠标模式</button></div></footer>
   </div>
 </div>
-<script src="js/utils.js"></script><script src="js/slime-samples.js"></script><script src="js/sfx-samples.js"></script><script src="js/leaf-samples.js"></script><script src="js/audio.js"></script><script src="js/blob.js"></script><script src="js/blob-lighting.js"></script><script src="js/custom-visuals.js"></script><script src="js/effects.js"></script><script src="js/custom.js"></script><script src="js/hand.js"></script><script src="js/combo-cheer.js"></script><script src="js/game.js"></script>
+<div class="overlay image-editor-overlay" id="imageEditor" role="dialog" aria-modal="true" aria-labelledby="imageEditorTitle" aria-hidden="true">
+  <div class="card image-editor-card">
+    <header class="panel-head"><div class="kicker">保留你喜欢的部分</div><h1 id="imageEditorTitle">图片小工坊</h1><button type="button" class="c-close" id="imageEditorClose" aria-label="关闭图片工具">×</button></header>
+    <div class="image-editor-body">
+      <div class="image-mode-tabs" role="tablist" aria-label="图片处理方式"><button type="button" data-image-mode="manual" role="tab" aria-selected="true">✎ 手动描边裁剪</button><button type="button" data-image-mode="auto" role="tab" aria-selected="false">✦ 纯色自动去背景</button></div>
+      <p class="image-editor-note">两种工具都从上传原图开始，方便比较。棋盘格表示透明，取消不会更改当前捏捏。</p>
+      <div class="image-edit-stages">
+        <section><h2>① 在原图上操作 <small>描边 / 背景取色</small></h2><div class="image-checker image-stage"><canvas id="imageSource" aria-label="图片编辑区域"></canvas></div></section>
+        <section><h2>② 处理结果 <small>应用后进入游戏</small></h2><div class="image-checker image-stage"><canvas id="imageResult" width="512" height="512" aria-label="图片处理结果预览"></canvas></div></section>
+      </div>
+      <div id="imageManualSettings" class="image-manual-settings"><p>按住鼠标沿主体描一圈，松开自动闭合；也可以逐点点击，再完成描边。</p><div><button type="button" id="imageUndo">撤销一点</button><button type="button" id="imageRedraw">重新描边</button><button type="button" id="imageFinish">完成描边 ✓</button></div></div>
+      <div id="imageAutoSettings" class="image-auto-settings" hidden>
+        <div class="image-auto-controls"><label class="image-color-label">背景色 <input id="imageColor" type="color" value="#ffffff"></label><button type="button" id="imageDetect">自动取背景色</button><label for="imageTolerance">去除容差 <output id="imageToleranceValue">28</output><input id="imageTolerance" type="range" min="0" max="100" value="28"></label><label for="imageFeather">边缘柔化 <output id="imageFeatherValue">12</output><input id="imageFeather" type="range" min="0" max="30" value="12"></label></div>
+        <label class="image-check"><input type="checkbox" id="imageConnected" checked>只去除连通背景，保护主体内部的相近颜色</label><p>适合纯色背景；可点击左图背景取色。主体缺失时减小容差，残留较多时增大容差。</p>
+      </div>
+      <p id="imageEditorMessage" class="image-editor-message" role="status" aria-live="polite"></p>
+    </div>
+    <footer class="image-editor-footer"><input type="checkbox" id="imageKeepOutline" checked hidden><p class="image-check">应用后使用自己的轮廓；选择固定形状时会恢复上传原图。</p><div><button type="button" id="imageCancel" class="btn-ghost">取消</button><button type="button" id="imageApply" class="btn" disabled>应用处理结果</button></div></footer>
+  </div>
+</div>
+<script src="js/utils.js"></script><script src="js/slime-samples.js"></script><script src="js/sfx-samples.js"></script><script src="js/leaf-samples.js"></script><script src="js/audio.js"></script><script src="js/blob.js"></script><script src="js/blob-lighting.js"></script><script src="js/custom-visuals.js"></script><script src="js/effects.js"></script><script src="js/image-processing.js"></script><script src="js/image-editor.js"></script><script src="js/custom.js"></script><script src="js/hand.js"></script><script src="js/combo-cheer.js"></script><script src="js/game.js"></script>
 </body>
 </html>

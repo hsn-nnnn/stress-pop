@@ -560,6 +560,23 @@
   let settingsDraft = null;
   let settingsOriginalBg = backgroundKey;
   let settingsFromPause = false;
+  let settingsOriginalImage = null;
+  const styleShapes = document.getElementById('styleShapes');
+  function syncImageShapes() {
+    styleShapes.replaceChildren();
+    for (const shape of Custom.shapes) {
+      const button=document.createElement('button'); button.className='cchip';
+      const icon=document.createElement('canvas');icon.width=icon.height=64;icon.className='shape-icon';icon.setAttribute('aria-hidden','true');
+      const context=icon.getContext('2d');context.translate(32,32);Blob.tracePhotoShape(context,25,shape.key);
+      context.fillStyle='#c795d5';context.fill();context.strokeStyle='#ffffff';context.lineWidth=2;context.stroke();
+      button.append(icon,document.createTextNode(shape.name));
+      button.setAttribute('aria-pressed',String(!Custom.get().useOutline && Custom.get().shape===shape.key));
+      button.addEventListener('click',()=>{Custom.chooseShape(shape.key);syncImageShapes();});
+      styleShapes.append(button);
+    }
+    document.getElementById('styleOwnShape').classList.toggle('on',Custom.get().useOutline);
+  }
+  document.getElementById('styleOwnShape').addEventListener('click',()=>Custom.editImage('manual','styleScreen',syncImageShapes));
   let quitFromPause = false;
 
   function pauseRound() {
@@ -634,6 +651,9 @@
     settingsFromPause = G.phase === 'paused';
     if (!pauseRound()) return;
     settingsOriginalBg = backgroundKey;
+    settingsOriginalImage = Custom.imageSnapshot();
+    document.getElementById('styleImageSection').hidden = MODE !== 'custom' || Custom.get().kind !== 'image';
+    syncImageShapes();
     settingsDraft = { background: backgroundKey, fx: Custom.get().fx, sound: Custom.get().sound };
     document.getElementById('customStyleOptions').hidden = MODE !== 'custom';
     document.getElementById('styleModeLabel').textContent = MODES[MODE].name + ' · 随心搭配';
@@ -647,8 +667,15 @@
       backgroundKey = settingsDraft.background;
       try { localStorage.setItem('stresspop.background',backgroundKey); } catch (e) {}
       if (MODE === 'custom') Custom.update({fx:settingsDraft.fx,sound:settingsDraft.sound});
+      if (MODE === 'custom' && Custom.get().kind === 'image') {
+        for (const ball of balls) if (ball.photo && ball.state === 'alive') {
+          ball.photo=Blob.CUSTOM.img;ball.photoShape=Blob.CUSTOM.shape;ball.photoCutout=Blob.CUSTOM.cutout;
+          ball.photoMask=Blob.CUSTOM.mask;ball.bake();
+        }
+      }
     } else {
       backgroundKey = settingsOriginalBg;
+      Custom.restoreImage(settingsOriginalImage);
     }
     bakeBackground();
     settingsDraft = null;
